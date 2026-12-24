@@ -336,7 +336,7 @@ const server = http.createServer(async (req, res) => {
           serverCode,
           year,
           queueMode,
-          maxMatches: Number(body.maxMatches || 400),
+          maxMatches: Number(body.maxMatches || 500),
           credentials: runtimeCreds,
           onProgress: (p) => emit('progress', p),
         });

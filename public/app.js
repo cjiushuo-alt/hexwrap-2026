@@ -183,7 +183,7 @@ function renderCurrentPage() {
   cardStage.className = `xhs-card ${theme}`;
   cardStage.innerHTML = html;
 
-  pageCounterText.textContent = `${String(state.pageIndex + 1).padStart(2, '0')} / 15`;
+  pageCounterText.textContent = `${String(state.pageIndex + 1).padStart(2, '0')} / ${PAGE_DEFS.length}`;
 
   storyBar.querySelectorAll('.story-seg').forEach((seg, idx) => {
     seg.classList.toggle('active', idx === state.pageIndex);
@@ -698,7 +698,7 @@ async function exportAllZip() {
     const zip = new window.JSZip();
     for (let i = 0; i < PAGE_DEFS.length; i++) {
       const p = PAGE_DEFS[i];
-      setExportProgress(true, Math.round(((i + 0.5) / 15) * 90), `正在渲染 (${i + 1}/15) ${p.name}...`);
+      setExportProgress(true, Math.round(((i + 0.5) / PAGE_DEFS.length) * 90), `正在渲染 (${i + 1}/${PAGE_DEFS.length}) ${p.name}...`);
       const dataUrl = await renderPageToDataUrl(i, 2.5);
       zip.file(`${p.num}_${p.name.replace(/\s+/g, '')}.png`, dataUrl.split(',')[1], { base64: true });
     }
@@ -733,7 +733,7 @@ async function exportLongPoster() {
 
     for (let i = 0; i < PAGE_DEFS.length; i++) {
       const p = PAGE_DEFS[i];
-      setExportProgress(true, Math.round(((i + 0.5) / 15) * 92), `正在拼接 (${i + 1}/15) ${p.name}...`);
+      setExportProgress(true, Math.round(((i + 0.5) / PAGE_DEFS.length) * 92), `正在拼接 (${i + 1}/${PAGE_DEFS.length}) ${p.name}...`);
       const dataUrl = await renderPageToDataUrl(i, scale);
       const img = new Image();
       await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = dataUrl; });

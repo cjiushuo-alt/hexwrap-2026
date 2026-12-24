@@ -575,14 +575,14 @@ body {
 }
 
 .story-bar {
-  display: grid;
-  grid-template-columns: repeat(15, 1fr);
+  display: flex;
   gap: 4px;
   width: 450px;
   max-width: 100%;
 }
 
 .story-seg {
+  flex: 1;
   height: 7px;
   border-radius: 999px;
   background: rgba(28, 26, 58, 0.16);
@@ -1461,6 +1461,15 @@ body {
 /* ===== P10 Best Match ===== */
 .theme-p10 {
   background: #6EE7B7;
+  color: var(--ink);
+}
+
+/* ===== P10b Peak Damage Share & Taken Share ===== */
+.theme-p10b {
+  background: #FDE68A;
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(251, 113, 133, 0.25) 0%, transparent 45%),
+    radial-gradient(circle at 88% 84%, rgba(59, 130, 246, 0.25) 0%, transparent 45%);
   color: var(--ink);
 }
 

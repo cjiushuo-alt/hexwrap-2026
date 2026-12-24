@@ -160,11 +160,12 @@ export const PAGE_DEFS = [
   { id: 'p08', num: '08', name: '海克斯强化符文图鉴', theme: 'theme-p08', render: renderP08 },
   { id: 'p09', num: '09', name: '高光时刻 & 多杀名人堂', theme: 'theme-p09', render: renderP09 },
   { id: 'p10', num: '10', name: '名场面 · 年度神仙局', theme: 'theme-p10', render: renderP10 },
-  { id: 'p11', num: '11', name: '名场面 · 血压局&膀胱局', theme: 'theme-p11', render: renderP11 },
-  { id: 'p12', num: '12', name: '开黑羁绊 · 最强搭子', theme: 'theme-p12', render: renderP12 },
-  { id: 'p13', num: '13', name: '宿命对手 & 桥头恩怨', theme: 'theme-p13', render: renderP13 },
-  { id: 'p14', num: '14', name: '效率控 & 黑白屏账单', theme: 'theme-p14', render: renderP14 },
-  { id: 'p15', num: '15', name: '结业证书 & 2027签文', theme: 'theme-p15', render: renderP15 },
+  { id: 'p10b', num: '11', name: '极限双王 · 最高伤占&承伤占', theme: 'theme-p10b', render: renderP10b },
+  { id: 'p11', num: '12', name: '名场面 · 血压局&膀胱局', theme: 'theme-p11', render: renderP11 },
+  { id: 'p12', num: '13', name: '开黑羁绊 · 最强搭子', theme: 'theme-p12', render: renderP12 },
+  { id: 'p13', num: '14', name: '宿命对手 & 桥头恩怨', theme: 'theme-p13', render: renderP13 },
+  { id: 'p14', num: '15', name: '效率控 & 黑白屏账单', theme: 'theme-p14', render: renderP14 },
+  { id: 'p15', num: '16', name: '结业证书 & 2027签文', theme: 'theme-p15', render: renderP15 },
 ];
 
 // --- P01: Cover & 8-Axis Radar ---
@@ -214,7 +215,9 @@ function renderP02(r, opts) {
       </div>
 
       <div class="c-title-xl" style="margin-bottom:4px;">这一年，你在嚎哭深渊</div>
-      <div class="c-sub" style="margin-bottom:12px;">把 ${r.meta.year} 全年每一把海克斯大乱斗都翻了个底朝天</div>
+      <div class="c-sub" style="margin-bottom:12px;">
+        统计区间：${esc(r.meta.dateRangeStart || `${r.meta.year}.01.01`)} — ${esc(r.meta.dateRangeEnd || `${r.meta.year}.12.31`)}${r.meta.cappedByUpstream ? '（WeGame 最近500局上限）' : ''}
+      </div>
 
       <div class="kpi-grid-2" style="margin-bottom:10px;">
         <div class="c-box" style="background:#FDE047;">
@@ -345,7 +348,10 @@ function renderP04(r, opts) {
       </div>
 
       <div class="c-box-dark" style="margin-bottom:10px;padding:10px 10px 6px;">
-        <div style="font-size:11px;font-weight:900;color:#C4B5FD;margin-bottom:4px;">2026 全年 12 个月活跃柱状图</div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:900;color:#C4B5FD;margin-bottom:4px;">
+          <span>${r.meta.year} 月度活跃（${esc(r.meta.dateRangeStart || '')} ~ ${esc(r.meta.dateRangeEnd || '')}）</span>
+          ${r.meta.cappedByUpstream ? '<span style="color:#FDE047;">近500局窗口</span>' : ''}
+        </div>
         ${renderMonthlyChart(d.monthly)}
       </div>
 
@@ -721,6 +727,87 @@ function renderP10(r, opts) {
   `;
 }
 
+// --- P10b: Peak Damage Share & Peak Damage Taken Share Matches ---
+function renderP10b(r, opts) {
+  const peak = r.p10b_peakShares || {};
+  const dm = peak.maxDmgShareMatch || r.p10_bestMatch;
+  const tm = peak.maxTakenShareMatch || r.p10_bestMatch;
+  return `
+    <div class="c-pad">
+      <div class="c-top-row" style="margin-bottom:10px;">
+        <span class="c-pill">PEAK SHARE · 极限双王局</span>
+        <span class="c-page-tag">11 / 16</span>
+      </div>
+
+      <div class="c-title-lg" style="margin-bottom:2px;font-size:21px;">最炸输出 & 最硬前排</div>
+      <div class="c-sub" style="margin-bottom:10px;">2026 伤害占比与承伤占比最高的两场名局</div>
+
+      <!-- Card 1: Highest Damage Share Match -->
+      <div class="c-box" style="background:#FFF1F2;margin-bottom:11px;padding:11px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+          <span style="font-size:12px;font-weight:900;color:#E11D48;">🔥 最高伤害占比局</span>
+          <span class="wr-pill ${dm.win ? 'good' : 'bad'}" style="font-size:10.5px;">${dm.win ? '胜利' : '败北'} · ${esc(dm.date)}</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <img class="champ-avatar" style="width:48px;height:48px;border-radius:12px;" src="${esc(dm.champion.icon)}" alt="${esc(dm.champion.nick)}" crossorigin="anonymous" />
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:15px;font-weight:900;">${esc(dm.champion.cn)} <span style="font-size:11.5px;color:#43406B;">${dm.kills}/${dm.deaths}/${dm.assists}</span></div>
+            <div style="font-size:11px;font-weight:800;color:#43406B;margin-top:2px;">
+              对英雄输出 <strong>${fmtWan(dm.damage)}</strong> · 时长 ${esc(dm.durationMin)}
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:27px;font-weight:900;line-height:1;color:#E11D48;">${dm.damageShare}%</div>
+            <div style="font-size:10px;font-weight:900;color:#43406B;margin-top:2px;">团队伤害占比</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          ${(dm.augments || []).slice(0, 4).map(a => augBadge(a)).join('') || '<span class="aug-pill aug-gold">纯伤害拉满</span>'}
+        </div>
+      </div>
+
+      <!-- Card 2: Highest Taken Share Match -->
+      <div class="c-box" style="background:#EFF6FF;padding:11px 12px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+            <span style="font-size:12px;font-weight:900;color:#1D4ED8;">🛡️ 最高承伤占比局</span>
+            <span class="wr-pill ${tm.win ? 'good' : 'bad'}" style="font-size:10.5px;">${tm.win ? '胜利' : '败北'} · ${esc(tm.date)}</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <img class="champ-avatar" style="width:48px;height:48px;border-radius:12px;" src="${esc(tm.champion.icon)}" alt="${esc(tm.champion.nick)}" crossorigin="anonymous" />
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:15px;font-weight:900;">${esc(tm.champion.cn)} <span style="font-size:11.5px;color:#43406B;">${tm.kills}/${tm.deaths}/${tm.assists}</span></div>
+              <div style="font-size:11px;font-weight:800;color:#43406B;margin-top:2px;">
+                承受总伤害 <strong>${fmtWan(tm.taken)}</strong> · 时长 ${esc(tm.durationMin)}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:27px;font-weight:900;line-height:1;color:#1D4ED8;">${tm.takenShare ?? '—'}%</div>
+              <div style="font-size:10px;font-weight:900;color:#43406B;margin-top:2px;">团队承伤占比</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${(tm.augments || []).slice(0, 4).map(a => augBadge(a)).join('') || '<span class="aug-pill aug-gold">铁血前排</span>'}
+          </div>
+        </div>
+
+        <div style="font-size:11px;font-weight:800;color:#43406B;margin-top:8px;padding-top:6px;border-top:1.5px dashed rgba(28,26,58,0.2);">
+          ⚔️ 能打能扛，一个人就是一支队伍！
+        </div>
+      </div>
+
+      <div class="c-footer">
+        <span>${esc(getDisplayId(r, opts))}</span>
+        <span>攻防双天花板认证</span>
+      </div>
+    </div>
+  `;
+}
+
 // --- P11: Pain Match & Marathon Match ---
 function renderP11(r, opts) {
   const { painMatch: p, longestMatch: l, shortestMatch: s } = r.p11_painAndMarathon;
@@ -1037,8 +1124,12 @@ function renderP15(r, opts) {
 
 export function renderCardHtml(pageIndex, report, opts) {
   const def = PAGE_DEFS[pageIndex] || PAGE_DEFS[0];
+  const rawHtml = def.render(report, opts);
+  const pageTag = `${String(pageIndex + 1).padStart(2, '0')} / ${PAGE_DEFS.length}`;
+  // Automatically keep every card's top-right page tag synchronized with PAGE_DEFS.length
+  const html = rawHtml.replace(/(<span class="c-page-tag"[^>]*>)[^<]+(<\/span>)/, `$1${pageTag}$2`);
   return {
     theme: def.theme,
-    html: def.render(report, opts),
+    html,
   };
 }
