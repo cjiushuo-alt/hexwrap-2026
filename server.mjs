@@ -46,6 +46,7 @@ const runtimeCreds = {
   wegameCookie: process.env.WEGAME_COOKIE || '',
   sgpToken: process.env.SGP_TOKEN || '',
   sgpBaseUrl: process.env.SGP_BASE_URL || '',
+  knownPuuids: {},
   riotApiKey: process.env.RIOT_API_KEY || '',
   adminSecret: process.env.ADMIN_SECRET || '',
 };
@@ -283,6 +284,9 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.wegameCookie === 'string') runtimeCreds.wegameCookie = body.wegameCookie.trim();
       if (typeof body.sgpToken === 'string') runtimeCreds.sgpToken = body.sgpToken.trim();
       if (typeof body.sgpBaseUrl === 'string') runtimeCreds.sgpBaseUrl = body.sgpBaseUrl.trim();
+      if (body.knownSummoner?.riotId && body.knownSummoner?.puuid) {
+        runtimeCreds.knownPuuids[String(body.knownSummoner.riotId).toLowerCase()] = String(body.knownSummoner.puuid);
+      }
       if (typeof body.riotApiKey === 'string') runtimeCreds.riotApiKey = body.riotApiKey.trim();
       if (body.persist !== false) {
         try { persistLocalEnv(); } catch {}

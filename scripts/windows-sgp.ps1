@@ -65,21 +65,30 @@ $myTag  = if ($summoner.tagLine) { "#$($summoner.tagLine)" } else { "" }
 $myFullId = "$myName$myTag"
 $myPuuid = $summoner.puuid
 
-# Detect SGP base URL from LoginDataPacket or region-locale
+# Detect verified 2026 CN SGP base URL
 $sgpBase = ""
 try {
     $cfg = Invoke-Lcu "/lol-platform-config/v1/namespaces/LoginDataPacket"
-    if ($cfg.matchHistoryUrl) { $sgpBase = [string]$cfg.matchHistoryUrl }
+    if ($cfg.matchHistoryUrl -and ($cfg.matchHistoryUrl -match '(k8s-sgp|100-sgp|101-sgp)')) {
+        $sgpBase = [string]$cfg.matchHistoryUrl
+    }
 } catch {}
 if (-not $sgpBase) {
     try {
         $reg = Invoke-Lcu "/riotclient/region-locale"
         $rCode = ([string]$reg.webRegion).ToLower()
-        if ($rCode) { $sgpBase = "https://$rCode-sgp.lol.qq.com:21019" }
+        $map = @{
+            hn1 = "hn1-k8s-sgp.lol.qq.com"; hn10 = "hn10-k8s-sgp.lol.qq.com"; bgp2 = "bgp2-k8s-sgp.lol.qq.com"
+            nj100 = "nj100-sgp.lol.qq.com"; gz100 = "gz100-sgp.lol.qq.com"; cq100 = "cq100-sgp.lol.qq.com"
+            tj100 = "tj100-sgp.lol.qq.com"; tj101 = "tj101-sgp.lol.qq.com"
+        }
+        if ($rCode -and $map.ContainsKey($rCode)) {
+            $sgpBase = "https://$($map[$rCode]):21019"
+        }
     } catch {}
 }
 if (-not $sgpBase) {
-    $sgpBase = "https://hn10-sgp.lol.qq.com:21019"
+    $sgpBase = "https://hn10-k8s-sgp.lol.qq.com:21019"
 }
 $sgpBase = $sgpBase.TrimEnd('/')
 
@@ -94,7 +103,12 @@ if ([string]::IsNullOrWhiteSpace($choice)) { $choice = "1" }
 
 if ($choice -eq "2") {
     $secret = Read-Host "请输入 Render 控制台里的 ADMIN_SECRET"
-    $payload = @{ sgpToken = $sgpToken; sgpBaseUrl = $sgpBase; adminSecret = $secret } | ConvertTo-Json -Compress
+    $payload = @{
+        sgpToken = $sgpToken
+        sgpBaseUrl = $sgpBase
+        knownSummoner = @{ riotId = $myFullId; puuid = $myPuuid }
+        adminSecret = $secret
+    } | ConvertTo-Json -Compress -Depth 4
     try {
         $resp = Invoke-RestMethod -Uri "$SiteOrigin/api/admin/config" -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 20
         if ($resp.ok) {
