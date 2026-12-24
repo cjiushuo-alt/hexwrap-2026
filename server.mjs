@@ -7,7 +7,7 @@ import { analyzeMatches } from './lib/analyzer.mjs';
 import { generateDemoDataset } from './lib/demo-generator.mjs';
 import { fetchRiotCloudMatches, fetchLocalLcuAndSgpMatches, getLocalLcuStatus, extractLocalSgpToken } from './lib/fetchers.mjs';
 import { executePublicCloudQuery } from './lib/cloud-query.mjs';
-import { CN_SERVERS, RIOT_REGIONS } from './lib/cn-servers.mjs';
+import { CN_SERVERS, RIOT_REGIONS, findCnServer } from './lib/cn-servers.mjs';
 import { setDdragonVersion, mergeDdragonChampions, getAllChampions } from './lib/champions.mjs';
 import { mergeDynamicAugments, getAllAugments } from './lib/augments.mjs';
 
@@ -74,7 +74,55 @@ const imgCache = new Map();
 const reportCache = new Map(); // key -> { report, expiresAt }
 const ipHits = new Map();      // ip -> [timestamps]
 
-const CACHE_TTL_MS = 30 * 60 * 1000; // 30 mins
+const CACHE_TTL_MS = 60 * 60 * 1000; // 60 mins
+
+// =========================================================================
+// Domestic China SGP Reverse Relay Queue (Windows PC polls Render over HTTPS!)
+// =========================================================================
+const relayState = {
+  lastSeenAt: 0,
+  workerName: '',
+  pendingJobs: [],     // FIFO queue waiting for worker poll
+  activeJobs: new Map(), // jobId -> { resolve, reject, onProgress, timer }
+  waitingPoll: null,   // { res, timer }
+};
+
+function isRelayOnline() {
+  return Date.now() - relayState.lastSeenAt < 35000;
+}
+
+function dispatchToRelay({ uid, serverCode, year, queueMode, onProgress }) {
+  const srv = findCnServer(serverCode);
+  const jobId = crypto.randomBytes(6).toString('hex');
+  const jobPayload = {
+    jobId,
+    uid,
+    serverCode: srv.code,
+    serverName: srv.name,
+    sgpHost: srv.sgpHost,
+    sgpRegion: srv.sgp,
+    year,
+    queueMode,
+  };
+
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      relayState.activeJobs.delete(jobId);
+      reject(new Error('国内中继节点拉取超时（95秒）'));
+    }, 95000);
+
+    relayState.activeJobs.set(jobId, { resolve, reject, onProgress, timer });
+
+    if (relayState.waitingPoll) {
+      const { res, timer: pollTimer } = relayState.waitingPoll;
+      clearTimeout(pollTimer);
+      relayState.waitingPoll = null;
+      sendJson(res, 200, { ok: true, job: jobPayload });
+    } else {
+      relayState.pendingJobs.push(jobPayload);
+    }
+  });
+}
 
 function checkRateLimit(req, limitPerMin = 15) {
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local').toString().split(',')[0].trim();
@@ -263,9 +311,10 @@ const server = http.createServer(async (req, res) => {
         cnServers: CN_SERVERS,
         riotRegions: RIOT_REGIONS,
         providers: {
+          cnRelayOnline: isRelayOnline(),
           cnSgpReady: Boolean(runtimeCreds.sgpToken),
           cnWeGameReady: Boolean(runtimeCreds.wegameCookie),
-          cnReady: Boolean(runtimeCreds.sgpToken || runtimeCreds.wegameCookie),
+          cnReady: Boolean(isRelayOnline() || runtimeCreds.sgpToken || runtimeCreds.wegameCookie),
           riotReady: Boolean(runtimeCreds.riotApiKey),
         },
         isCloudProd: IS_CLOUD_PROD,
@@ -295,9 +344,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         providers: {
+          cnRelayOnline: isRelayOnline(),
           cnSgpReady: Boolean(runtimeCreds.sgpToken),
           cnWeGameReady: Boolean(runtimeCreds.wegameCookie),
-          cnReady: Boolean(runtimeCreds.sgpToken || runtimeCreds.wegameCookie),
+          cnReady: Boolean(isRelayOnline() || runtimeCreds.sgpToken || runtimeCreds.wegameCookie),
           riotReady: Boolean(runtimeCreds.riotApiKey),
         },
       });
@@ -322,6 +372,80 @@ const server = http.createServer(async (req, res) => {
           riotReady: Boolean(runtimeCreds.riotApiKey),
         },
       });
+    }
+
+    // 2.5 Domestic SGP Reverse Relay Endpoints (for Windows PC worker!)
+    if (pathname === '/api/relay/poll' && req.method === 'GET') {
+      if (!verifyAdmin(req, url.searchParams.get('secret') || '')) {
+        return sendJson(res, 403, { ok: false, error: '站长密钥错误，无法接入国内中继节点' });
+      }
+      relayState.lastSeenAt = Date.now();
+      relayState.workerName = url.searchParams.get('worker') || 'windows-relay';
+
+      if (relayState.pendingJobs.length > 0) {
+        const nextJob = relayState.pendingJobs.shift();
+        return sendJson(res, 200, { ok: true, job: nextJob });
+      }
+
+      // Release any previous stale poll
+      if (relayState.waitingPoll) {
+        clearTimeout(relayState.waitingPoll.timer);
+        try { sendJson(relayState.waitingPoll.res, 200, { ok: true, job: null }); } catch {}
+        relayState.waitingPoll = null;
+      }
+
+      const timer = setTimeout(() => {
+        if (relayState.waitingPoll?.res === res) {
+          relayState.waitingPoll = null;
+          sendJson(res, 200, { ok: true, job: null });
+        }
+      }, 22000);
+
+      relayState.waitingPoll = { res, timer };
+      req.on('close', () => {
+        if (relayState.waitingPoll?.res === res) {
+          clearTimeout(timer);
+          relayState.waitingPoll = null;
+        }
+      });
+      return;
+    }
+
+    if (pathname === '/api/relay/progress' && req.method === 'POST') {
+      const body = await readBody(req, 1024 * 1024);
+      if (!verifyAdmin(req, body.adminSecret)) {
+        return sendJson(res, 403, { ok: false, error: '无权限' });
+      }
+      relayState.lastSeenAt = Date.now();
+      const job = relayState.activeJobs.get(body.jobId);
+      if (job?.onProgress) {
+        job.onProgress({
+          stage: 'relay',
+          message: body.message || '国内 SGP 中继拉取中...',
+          current: Number(body.current || 30),
+          total: Number(body.total || 100),
+        });
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/relay/complete' && req.method === 'POST') {
+      const body = await readBody(req, 80 * 1024 * 1024);
+      if (!verifyAdmin(req, body.adminSecret)) {
+        return sendJson(res, 403, { ok: false, error: '无权限' });
+      }
+      relayState.lastSeenAt = Date.now();
+      const job = relayState.activeJobs.get(body.jobId);
+      if (job) {
+        clearTimeout(job.timer);
+        relayState.activeJobs.delete(body.jobId);
+        if (body.ok && body.dataset?.matches?.length) {
+          job.resolve(body.dataset);
+        } else {
+          job.reject(new Error(body.error || '国内中继未能拉到对局数据'));
+        }
+      }
+      return sendJson(res, 200, { ok: true });
     }
 
     // 3. UNIFIED PUBLIC QUERY ENDPOINT (访客输入 UID / 昵称#编号 直接查!)
@@ -351,15 +475,36 @@ const server = http.createServer(async (req, res) => {
           return res.end();
         }
 
-        const dataset = await executePublicCloudQuery({
-          uid,
-          serverCode,
-          year,
-          queueMode,
-          maxMatches: Number(body.maxMatches || 500),
-          credentials: runtimeCreds,
-          onProgress: (p) => emit('progress', p),
-        });
+        let dataset = null;
+        const isCnServer = !RIOT_REGIONS.some(r => r.code === serverCode);
+
+        // Priority 1 for CN: Domestic Windows SGP Relay (true Jan-Dec full year, bypasses overseas IP block!)
+        if (isCnServer && isRelayOnline()) {
+          try {
+            emit('progress', { stage: 'relay', message: '国内 SGP 全年中继在线，正在穿透 500 局拉取 1–12 月全年战绩...', current: 8, total: 100 });
+            dataset = await dispatchToRelay({
+              uid,
+              serverCode,
+              year,
+              queueMode,
+              onProgress: (p) => emit('progress', p),
+            });
+          } catch (relayErr) {
+            emit('progress', { stage: 'fallback', message: `国内中继受限（${relayErr.message}），正在自动切换 WeGame 云端通道...`, current: 10, total: 100 });
+          }
+        }
+
+        if (!dataset) {
+          dataset = await executePublicCloudQuery({
+            uid,
+            serverCode,
+            year,
+            queueMode,
+            maxMatches: Number(body.maxMatches || 500),
+            credentials: runtimeCreds,
+            onProgress: (p) => emit('progress', p),
+          });
+        }
 
         emit('progress', { stage: 'analyze', message: `正在计算 ${dataset.matches.length} 局战绩的八维雷达与毒舌锐评...`, current: 97, total: 100 });
         const report = analyzeMatches(dataset.matches, dataset.meta);

@@ -1,11 +1,10 @@
-# 叹息之桥 · 2026 海斗全年战绩 Windows 一键工具（零依赖，无需安装 Node/Python）
-# 用法（打开英雄联盟国服大厅后，在 PowerShell 运行）：
+# 叹息之桥 · 2026 海斗真·全年 Windows 国内中继 & 直拉助手（零依赖）
+# 用法（打开英雄联盟国服大厅后，在管理员 PowerShell 运行）：
 #   irm __SITE_ORIGIN__/sync.ps1 | iex
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-# Allow self-signed HTTPS certificate for local LCU (127.0.0.1)
 Add-Type @"
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
@@ -22,224 +21,301 @@ if ($SiteOrigin -eq "__SITE_" + "ORIGIN__") {
 $SiteOrigin = $SiteOrigin.TrimEnd('/')
 
 Write-Host ""
-Write-Host "================================================" -ForegroundColor Yellow
-Write-Host "   叹息之桥 · 2026 海斗真·全年战绩 Windows 助手   " -ForegroundColor Yellow
-Write-Host "================================================" -ForegroundColor Yellow
+Write-Host "=====================================================" -ForegroundColor Yellow
+Write-Host "   叹息之桥 · 2026 海斗国内全年 SGP 中继 & 直拉助手   " -ForegroundColor Yellow
+Write-Host "=====================================================" -ForegroundColor Yellow
 Write-Host "目标站点: $SiteOrigin" -ForegroundColor Cyan
 
-# 1. Detect running LeagueClientUx.exe
-$proc = Get-CimInstance Win32_Process -Filter "Name='LeagueClientUx.exe'" | Select-Object -First 1
-if (-not $proc -or -not $proc.CommandLine) {
-    Write-Host "`n❌ 未检测到运行中的英雄联盟客户端！请先打开国服 LOL 并登录进入游戏大厅，然后再运行本命令。" -ForegroundColor Red
-    return
-}
-
-$cmd = $proc.CommandLine
-$portMatch = [regex]::Match($cmd, '--app-port=(\d+)')
-$tokenMatch = [regex]::Match($cmd, '--remoting-auth-token=([\w-]+)')
-if (-not $portMatch.Success -or -not $tokenMatch.Success) {
-    Write-Host "`n❌ 检测到客户端进程但无法读取鉴权参数，请尝试用「管理员身份」打开 PowerShell 再运行！" -ForegroundColor Red
-    return
-}
-
-$lcuPort = $portMatch.Groups[1].Value
-$lcuPass = $tokenMatch.Groups[1].Value
-$lcuAuth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("riot:$lcuPass"))
-$lcuHeaders = @{ Authorization = "Basic $lcuAuth"; Accept = "application/json" }
-$lcuBase = "https://127.0.0.1:$lcuPort"
-
-function Invoke-Lcu($ep) {
-    return Invoke-RestMethod -Uri "$lcuBase$ep" -Headers $lcuHeaders -Method Get -TimeoutSec 15
-}
-
-try {
-    $summoner = Invoke-Lcu "/lol-summoner/v1/current-summoner"
-    $sgpToken = Invoke-Lcu "/lol-league-session/v1/league-session-token"
-} catch {
-    Write-Host "`n❌ 连接本机 LOL 客户端失败：$($_.Exception.Message)" -ForegroundColor Red
-    return
-}
-
-$myName = if ($summoner.gameName) { $summoner.gameName } else { $summoner.displayName }
-$myTag  = if ($summoner.tagLine) { "#$($summoner.tagLine)" } else { "" }
-$myFullId = "$myName$myTag"
-$myPuuid = $summoner.puuid
-
-# Detect verified 2026 CN SGP base URL
-$sgpBase = ""
-try {
-    $cfg = Invoke-Lcu "/lol-platform-config/v1/namespaces/LoginDataPacket"
-    if ($cfg.matchHistoryUrl -and ($cfg.matchHistoryUrl -match '(k8s-sgp|100-sgp|101-sgp)')) {
-        $sgpBase = [string]$cfg.matchHistoryUrl
+# Helper: Detect local LCU credentials fresh every time (handles client restarts!)
+function Get-LocalLcu {
+    $proc = Get-CimInstance Win32_Process -Filter "Name='LeagueClientUx.exe'" | Select-Object -First 1
+    if (-not $proc -or -not $proc.CommandLine) {
+        throw "未检测到运行中的英雄联盟客户端，请先打开国服 LOL 并停在游戏大厅"
     }
-} catch {}
-if (-not $sgpBase) {
-    try {
-        $reg = Invoke-Lcu "/riotclient/region-locale"
-        $rCode = ([string]$reg.webRegion).ToLower()
-        $map = @{
-            hn1 = "hn1-k8s-sgp.lol.qq.com"; hn10 = "hn10-k8s-sgp.lol.qq.com"; bgp2 = "bgp2-k8s-sgp.lol.qq.com"
-            nj100 = "nj100-sgp.lol.qq.com"; gz100 = "gz100-sgp.lol.qq.com"; cq100 = "cq100-sgp.lol.qq.com"
-            tj100 = "tj100-sgp.lol.qq.com"; tj101 = "tj101-sgp.lol.qq.com"
-        }
-        if ($rCode -and $map.ContainsKey($rCode)) {
-            $sgpBase = "https://$($map[$rCode]):21019"
-        }
-    } catch {}
-}
-if (-not $sgpBase) {
-    $sgpBase = "https://hn10-k8s-sgp.lol.qq.com:21019"
-}
-$sgpBase = $sgpBase.TrimEnd('/')
-
-Write-Host "`n✅ 已连接本机 LOL 客户端：$myFullId (Lv.$($summoner.summonerLevel))" -ForegroundColor Green
-Write-Host "   SGP 网关：$sgpBase" -ForegroundColor DarkGray
-Write-Host ""
-Write-Host "请选择模式：" -ForegroundColor White
-Write-Host "  [1] 本机直拉 2026 真·全年（1-12月，突破500局限制）→ 自动上传生成你的专属网页链接（推荐，100%稳定！）" -ForegroundColor Green
-Write-Host "  [2] 推送本机 SGP Token 到云端站点（让网站后台优先走 SGP）" -ForegroundColor Cyan
-$choice = Read-Host "`n请输入 1 或 2（直接回车默认选 1）"
-if ([string]::IsNullOrWhiteSpace($choice)) { $choice = "1" }
-
-if ($choice -eq "2") {
-    $secret = Read-Host "请输入 Render 控制台里的 ADMIN_SECRET"
-    $payload = @{
-        sgpToken = $sgpToken
-        sgpBaseUrl = $sgpBase
-        knownSummoner = @{ riotId = $myFullId; puuid = $myPuuid }
-        adminSecret = $secret
-    } | ConvertTo-Json -Compress -Depth 4
-    try {
-        $resp = Invoke-RestMethod -Uri "$SiteOrigin/api/admin/config" -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 20
-        if ($resp.ok) {
-            Write-Host "`n✅ SGP Token 已成功同步到云端站点！现在去网站直接输入 昵称#编号 试试吧。" -ForegroundColor Green
-        } else {
-            Write-Host "`n❌ 同步失败：$($resp.error)" -ForegroundColor Red
-        }
-    } catch {
-        Write-Host "`n❌ 推送失败：$($_.Exception.Message)" -ForegroundColor Red
+    $cmd = $proc.CommandLine
+    $pm = [regex]::Match($cmd, '--app-port=(\d+)')
+    $tm = [regex]::Match($cmd, '--remoting-auth-token=([\w-]+)')
+    if (-not $pm.Success -or -not $tm.Success) {
+        throw "无法读取客户端鉴权参数，请用「管理员身份」打开 PowerShell 再运行"
     }
-    return
+    $port = $pm.Groups[1].Value
+    $pass = $tm.Groups[1].Value
+    $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("riot:$pass"))
+    return @{
+        Base    = "https://127.0.0.1:$port"
+        Headers = @{ Authorization = "Basic $auth"; Accept = "application/json" }
+    }
 }
 
-# Mode 1: Direct China-IP SGP Full-Year Pull (supports yourself OR any friend by Name#Tag!)
-Write-Host "`n提示：直接按回车拉取【你自己 ($myFullId)】，或输入同区好友的「昵称#编号」（如 Matrix#57729）" -ForegroundColor Yellow
-$targetInput = Read-Host "要拉取谁的 2026 全年海斗战绩"
-$targetPuuid = $myPuuid
-$targetDisplayId = $myFullId
-
-$sgpHeaders = @{
-    Authorization = "Bearer $sgpToken"
-    Accept        = "application/json"
+function Invoke-Lcu($lcu, $ep) {
+    return Invoke-RestMethod -Uri "$($lcu.Base)$ep" -Headers $lcu.Headers -Method Get -TimeoutSec 15
 }
 
-if (-not [string]::IsNullOrWhiteSpace($targetInput)) {
-    $targetInput = $targetInput.Trim()
-    $targetDisplayId = $targetInput
-    try {
-        # Lookup friend via local LCU summoner alias API (works across all friends cleanly!)
-        $parts = $targetInput -split '#', 2
+# Slim raw SGP match to ~1/15 size while keeping 100% of fields analyzer.mjs needs!
+function ConvertTo-SlimMatch($info) {
+    $slimPlayers = @()
+    foreach ($p in $info.participants) {
+        $slimPlayers += @{
+            puuid                          = $p.puuid
+            teamId                         = $p.teamId
+            championId                     = $p.championId
+            championName                   = $p.championName
+            riotIdGameName                 = $p.riotIdGameName
+            riotIdTagline                  = $p.riotIdTagline
+            summonerName                   = $p.summonerName
+            win                            = [bool]$p.win
+            kills                          = [int]$p.kills
+            deaths                         = [int]$p.deaths
+            assists                        = [int]$p.assists
+            totalDamageDealtToChampions    = [int]$p.totalDamageDealtToChampions
+            totalDamageTaken               = [int]$p.totalDamageTaken
+            totalHeal                      = [int]$p.totalHeal
+            totalDamageShieldedOnTeammates = [int]$p.totalDamageShieldedOnTeammates
+            totalHealsOnTeammates          = [int]$p.totalHealsOnTeammates
+            goldEarned                     = [int]$p.goldEarned
+            timeCCingOthers                = [int]$p.timeCCingOthers
+            totalTimeSpentDead             = [int]$p.totalTimeSpentDead
+            totalMinionsKilled             = [int]$p.totalMinionsKilled
+            neutralMinionsKilled           = [int]$p.neutralMinionsKilled
+            turretKills                    = [int]$p.turretKills
+            pentaKills                     = [int]$p.pentaKills
+            quadraKills                    = [int]$p.quadraKills
+            tripleKills                    = [int]$p.tripleKills
+            doubleKills                    = [int]$p.doubleKills
+            largestKillingSpree            = [int]$p.largestKillingSpree
+            firstBloodKill                 = [bool]$p.firstBloodKill
+            playerAugment1                 = [int]$p.playerAugment1
+            playerAugment2                 = [int]$p.playerAugment2
+            playerAugment3                 = [int]$p.playerAugment3
+            playerAugment4                 = [int]$p.playerAugment4
+            playerAugment5                 = [int]$p.playerAugment5
+            playerAugment6                 = [int]$p.playerAugment6
+        }
+    }
+    return @{
+        info = @{
+            gameId             = $info.gameId
+            gameCreation       = $info.gameCreation
+            gameStartTimestamp = $info.gameStartTimestamp
+            gameDuration       = $info.gameDuration
+            queueId            = $info.queueId
+            gameMode           = $info.gameMode
+            participants       = $slimPlayers
+        }
+    }
+}
+
+function Pull-FullYearSgp($lcu, $targetUid, $sgpHost, $serverName, $year, $progressCb) {
+    $summoner = Invoke-Lcu $lcu "/lol-summoner/v1/current-summoner"
+    $sgpToken = Invoke-Lcu $lcu "/lol-league-session/v1/league-session-token"
+    $myName = if ($summoner.gameName) { $summoner.gameName } else { $summoner.displayName }
+    $myTag  = if ($summoner.tagLine) { "#$($summoner.tagLine)" } else { "" }
+    $myFullId = "$myName$myTag"
+
+    $sgpBase = "https://$($sgpHost):21019"
+    $sgpHeaders = @{ Authorization = "Bearer $sgpToken"; Accept = "application/json" }
+
+    $targetPuuid = ""
+    $displayId = $targetUid
+
+    if ([string]::IsNullOrWhiteSpace($targetUid) -or $targetUid.ToLower() -eq $myFullId.ToLower()) {
+        $targetPuuid = $summoner.puuid
+        $displayId = $myFullId
+    } elseif ($targetUid -match '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') {
+        $targetPuuid = $targetUid
+    } else {
+        & $progressCb "正在国内 SGP 精准定位「$targetUid」..." 10
+        $parts = $targetUid -split '#', 2
         if ($parts.Length -eq 2) {
             $gn = [Uri]::EscapeDataString($parts[0].Trim())
             $tl = [Uri]::EscapeDataString($parts[1].Trim())
-            $ali = Invoke-RestMethod -Uri "$sgpBase/aliases/v1/aliases?gameName=$gn&tagLine=$tl" -Headers $sgpHeaders -Method Get -TimeoutSec 15
-            $rec = if ($ali -is [System.Array]) { $ali[0] } else { $ali }
-            if ($rec.puuid) { $targetPuuid = $rec.puuid }
-        }
-        if ($targetPuuid -eq $myPuuid) {
-            $enc = [Uri]::EscapeDataString($targetInput)
-            $fSum = Invoke-Lcu "/lol-summoner/v1/summoners?name=$enc"
-            if ($fSum.puuid) { $targetPuuid = $fSum.puuid }
-        }
-    } catch {
-        Write-Host "❌ 未能定位到「$targetInput」：$($_.Exception.Message)" -ForegroundColor Red
-        return
-    }
-}
-
-Write-Host "`n⏳ 正在从腾讯 SGP 拉取「$targetDisplayId」2026 全年（1-12月）海斗对局..." -ForegroundColor Cyan
-
-$startOf2026 = [DateTimeOffset]::new(2026, 1, 1, 0, 0, 0, [TimeSpan]::FromHours(8)).ToUnixTimeMilliseconds()
-$allMatches = New-Object System.Collections.ArrayList
-$seenIds = @{}
-$pageSize = 20
-
-# Try pure Haidou tag=q_2400 first, then fall back to unfiltered if empty
-foreach ($tagParam in @("&tag=q_2400", "")) {
-    $startIndex = 0
-    while ($allMatches.Count -lt 2000 -and $startIndex -lt 3000) {
-        $url = "$sgpBase/match-history-query/v1/products/lol/player/$([Uri]::EscapeDataString($targetPuuid))/SUMMARY?startIndex=$startIndex&count=$pageSize$tagParam"
-        try {
-            $res = Invoke-RestMethod -Uri $url -Headers $sgpHeaders -Method Get -TimeoutSec 20
-        } catch {
-            if ($allMatches.Count -gt 0) { break }
-            Write-Host "`n⚠️ SGP 请求异常：$($_.Exception.Message)" -ForegroundColor Yellow
-            break
-        }
-        $games = $res.games
-        if (-not $games -or $games.Count -eq 0) { break }
-
-        $hitOlder = $false
-        foreach ($g in $games) {
-            $info = if ($g.json) { $g.json } else { $g }
-            $gid = [string]$info.gameId
-            if ($gid -and $seenIds.ContainsKey($gid)) { continue }
-            $ts = [int64]($info.gameCreation)
-            if ($ts -le 0) { $ts = [int64]($info.gameStartTimestamp) }
-            if ($ts -gt 0 -and $ts -lt $startOf2026) { $hitOlder = $true; continue }
-
-            $qId = [int]$info.queueId
-            if ($qId -eq 2400 -or $qId -eq 2410 -or $qId -eq 450 -or $info.gameMode -eq "KIWI" -or $info.gameMode -eq "ARAM") {
-                if ($gid) { $seenIds[$gid] = $true }
-                [void]$allMatches.Add(@{ info = $info })
+            # Try LCU alias lookup first (works across friends cleanly), then SGP aliases
+            try {
+                $enc = [Uri]::EscapeDataString($targetUid)
+                $lcuSum = Invoke-Lcu $lcu "/lol-summoner/v1/summoners?name=$enc"
+                if ($lcuSum.puuid) { $targetPuuid = $lcuSum.puuid }
+            } catch {}
+            if (-not $targetPuuid) {
+                try {
+                    $ali = Invoke-RestMethod -Uri "$sgpBase/aliases/v1/aliases?gameName=$gn&tagLine=$tl" -Headers $sgpHeaders -Method Get -TimeoutSec 12
+                    $rec = if ($ali -is [System.Array]) { $ali[0] } else { $ali }
+                    if ($rec.puuid) { $targetPuuid = $rec.puuid }
+                } catch {}
             }
+        } else {
+            try {
+                $enc = [Uri]::EscapeDataString($targetUid)
+                $lcuSum = Invoke-Lcu $lcu "/lol-summoner/v1/summoners?name=$enc"
+                if ($lcuSum.puuid) { $targetPuuid = $lcuSum.puuid }
+            } catch {}
         }
-        Write-Host "`r   已收集 $($allMatches.Count) 局 2026 海斗/大乱斗对局（翻页位置 $startIndex）...   " -NoNewline
-        if ($hitOlder -or $games.Count -lt $pageSize) { break }
-        $startIndex += $pageSize
+        if (-not $targetPuuid) {
+            throw "未能在【$serverName】定位到「$targetUid」（请确认昵称#编号正确且与当前客户端同区）"
+        }
     }
-    if ($allMatches.Count -gt 0) { break }
+
+    $startOfYear = [DateTimeOffset]::new($year, 1, 1, 0, 0, 0, [TimeSpan]::FromHours(8)).ToUnixTimeMilliseconds()
+    $allMatches = New-Object System.Collections.ArrayList
+    $seenIds = @{}
+    $pageSize = 20
+
+    # Try pure Haidou tag=q_2400 first, then unfiltered fallback
+    foreach ($tagParam in @("&tag=q_2400", "")) {
+        $startIndex = 0
+        while ($allMatches.Count -lt 2000 -and $startIndex -lt 3000) {
+            $url = "$sgpBase/match-history-query/v1/products/lol/player/$([Uri]::EscapeDataString($targetPuuid))/SUMMARY?startIndex=$startIndex&count=$pageSize$tagParam"
+            try {
+                $res = Invoke-RestMethod -Uri $url -Headers $sgpHeaders -Method Get -TimeoutSec 18
+            } catch {
+                if ($allMatches.Count -gt 0) { break }
+                throw "SGP 拉取失败：$($_.Exception.Message)"
+            }
+            $games = $res.games
+            if (-not $games -or $games.Count -eq 0) { break }
+
+            $hitOlder = $false
+            foreach ($g in $games) {
+                $info = if ($g.json) { $g.json } else { $g }
+                $gid = [string]$info.gameId
+                if ($gid -and $seenIds.ContainsKey($gid)) { continue }
+                $ts = [int64]($info.gameCreation)
+                if ($ts -le 0) { $ts = [int64]($info.gameStartTimestamp) }
+                if ($ts -gt 0 -and $ts -lt $startOfYear) { $hitOlder = $true; continue }
+
+                $qId = [int]$info.queueId
+                if ($qId -eq 2400 -or $qId -eq 2410 -or $qId -eq 450 -or $info.gameMode -eq "KIWI" -or $info.gameMode -eq "ARAM") {
+                    if ($gid) { $seenIds[$gid] = $true }
+                    [void]$allMatches.Add((ConvertTo-SlimMatch $info))
+                }
+            }
+            $pct = [Math]::Min(90, 15 + [int](($startIndex / 1000.0) * 75))
+            & $progressCb "国内 SGP 正在拉取【$serverName】$year 全年海斗（已获 $($allMatches.Count) 局）..." $pct
+            if ($hitOlder -or $games.Count -lt $pageSize) { break }
+            $startIndex += $pageSize
+        }
+        if ($allMatches.Count -gt 0) { break }
+    }
+
+    if ($allMatches.Count -eq 0) {
+        throw "在【$serverName】未查到「$displayId」的 $year 年海斗对局"
+    }
+
+    return @{
+        meta = @{
+            puuid  = $targetPuuid
+            riotId = $displayId
+            region = "$serverName · 2026 全年"
+            year   = $year
+            source = "tencent-sgp-cloud"
+        }
+        matches = $allMatches
+    }
 }
 
-Write-Host ""
-if ($allMatches.Count -eq 0) {
-    Write-Host "`n❌ 未拉到 2026 年海斗对局，请确认当前客户端所在大区与账号。" -ForegroundColor Red
+# Initial LCU verification
+try {
+    $lcu = Get-LocalLcu
+    $me = Invoke-Lcu $lcu "/lol-summoner/v1/current-summoner"
+    $meId = "$($me.gameName)#$($me.tagLine)"
+    Write-Host "`n✅ 已连接本机 LOL 客户端：$meId (Lv.$($me.summonerLevel))" -ForegroundColor Green
+} catch {
+    Write-Host "`n❌ $($_.Exception.Message)" -ForegroundColor Red
     return
 }
 
-Write-Host "✅ 共拉取到 $($allMatches.Count) 局 2026 真实对局！正在上传到叹息之桥生成 16 页报告..." -ForegroundColor Green
+Write-Host ""
+Write-Host "请选择模式：" -ForegroundColor White
+Write-Host "  [1] 开启国内全年中继服务（推荐！窗口挂着放后台，所有朋友打开官网输 ID 自动查 1-12 月真全年）" -ForegroundColor Green
+Write-Host "  [2] 单次本机直拉 1-12 月全年并直接弹出专属网页分享链接" -ForegroundColor Cyan
+$choice = Read-Host "`n请输入 1 或 2（直接回车默认选 1）"
+if ([string]::IsNullOrWhiteSpace($choice)) { $choice = "1" }
 
-$uploadObj = @{
-    meta = @{
-        puuid  = $targetPuuid
-        riotId = $targetDisplayId
-        region = "国服 · 2026 全年 SGP"
-        year   = 2026
-        source = "tencent-sgp-cloud"
+# =====================================================================
+# MODE 1: Always-On Domestic Reverse Relay (Friends just use the website!)
+# =====================================================================
+if ($choice -eq "1") {
+    $secret = Read-Host "请输入 Render 控制台里的 ADMIN_SECRET（输一次即可，窗口开着一直生效）"
+    $adminHeaders = @{ "X-Admin-Secret" = $secret }
+
+    Write-Host "`n🚀 国内 SGP 全年中继服务已启动！把这个窗口最小化放后台即可。" -ForegroundColor Green
+    Write-Host "👉 现在把 $SiteOrigin 发给任何朋友，他们在网页输 ID 就会自动走你本机拉 1-12 月真全年！" -ForegroundColor Yellow
+    Write-Host "   （按 Ctrl + C 可随时停止，停止后网站会自动无缝切回 WeGame 500 局通道）`n" -ForegroundColor DarkGray
+
+    while ($true) {
+        try {
+            $poll = Invoke-RestMethod -Uri "$SiteOrigin/api/relay/poll?worker=win-sgp" -Headers $adminHeaders -Method Get -TimeoutSec 32
+            if ($poll.ok -and $poll.job) {
+                $job = $poll.job
+                $now = (Get-Date).ToString("HH:mm:ss")
+                Write-Host "[$now] 📩 收到官网查询：$($job.uid)（$($job.serverName) · $($job.sgpHost)）" -ForegroundColor Cyan
+                try {
+                    $freshLcu = Get-LocalLcu
+                    $throttle = @{ ts = [DateTime]::MinValue }
+                    $progressCb = {
+                        param($msg, $pct)
+                        Write-Host "`r      ⏳ $msg   " -NoNewline
+                        if (((Get-Date) - $throttle.ts).TotalMilliseconds -ge 700) {
+                            $throttle.ts = Get-Date
+                            $pBody = @{ jobId = $job.jobId; message = $msg; current = $pct; total = 100; adminSecret = $secret } | ConvertTo-Json -Compress
+                            try { Invoke-RestMethod -Uri "$SiteOrigin/api/relay/progress" -Headers $adminHeaders -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($pBody)) -TimeoutSec 6 | Out-Null } catch {}
+                        }
+                    }
+
+                    $dataset = Pull-FullYearSgp $freshLcu $job.uid $job.sgpHost $job.serverName ([int]$job.year) $progressCb
+                    Write-Host ""
+                    Write-Host "      ⬆️ 正在回传 $($dataset.matches.Count) 局全年数据给官网..." -ForegroundColor Yellow
+
+                    $cBody = @{ jobId = $job.jobId; ok = $true; dataset = $dataset; adminSecret = $secret } | ConvertTo-Json -Depth 8 -Compress
+                    Invoke-RestMethod -Uri "$SiteOrigin/api/relay/complete" -Headers $adminHeaders -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($cBody)) -TimeoutSec 60 | Out-Null
+                    Write-Host "      ✅ 完成！已把 $($job.uid) 的 $($dataset.matches.Count) 局全年报告送达官网浏览器！" -ForegroundColor Green
+                } catch {
+                    $errMsg = $_.Exception.Message
+                    Write-Host "`n      ⚠️ 拉取失败：$errMsg" -ForegroundColor Red
+                    $eBody = @{ jobId = $job.jobId; ok = $false; error = $errMsg; adminSecret = $secret } | ConvertTo-Json -Compress
+                    try { Invoke-RestMethod -Uri "$SiteOrigin/api/relay/complete" -Headers $adminHeaders -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($eBody)) -TimeoutSec 10 | Out-Null } catch {}
+                }
+            }
+        } catch {
+            $m = $_.Exception.Message
+            if ($m -match "403") {
+                Write-Host "❌ ADMIN_SECRET 校验失败，请检查是否从 Render 复制完整后重新运行！" -ForegroundColor Red
+                return
+            }
+            Write-Host "[$( (Get-Date).ToString('HH:mm:ss') )] 网络波动，3 秒后自动重连... ($m)" -ForegroundColor DarkYellow
+            Start-Sleep -Seconds 3
+        }
     }
-    matches = $allMatches
+    return
 }
 
-$jsonStr = $uploadObj | ConvertTo-Json -Depth 12 -Compress
-$safeFile = ($targetDisplayId -replace '[\\/:*?"<>|#]', '_')
-$backupPath = Join-Path ([Environment]::GetFolderPath("Desktop")) "haidou-2026-$safeFile.json"
-[System.IO.File]::WriteAllText($backupPath, $jsonStr, [System.Text.UTF8Encoding]::new($false))
-Write-Host "💾 已自动备份原始全年战绩到桌面：$backupPath" -ForegroundColor DarkGray
+# =====================================================================
+# MODE 2: Single One-Shot Full-Year Pull + Auto-Open Share Link
+# =====================================================================
+$targetInput = Read-Host "直接回车拉取你自己 ($meId)，或输入同区好友的「昵称#编号」"
+$sgpHost = "hn10-k8s-sgp.lol.qq.com"
+$srvName = "黑色玫瑰"
+try {
+    $reg = Invoke-Lcu $lcu "/riotclient/region-locale"
+    $rc = ([string]$reg.webRegion).ToLower()
+    $map = @{
+        hn1 = @("hn1-k8s-sgp.lol.qq.com", "艾欧尼亚"); hn10 = @("hn10-k8s-sgp.lol.qq.com", "黑色玫瑰")
+        bgp2 = @("bgp2-k8s-sgp.lol.qq.com", "峡谷之巅"); nj100 = @("nj100-sgp.lol.qq.com", "联盟一区")
+        gz100 = @("gz100-sgp.lol.qq.com", "联盟二区"); cq100 = @("cq100-sgp.lol.qq.com", "联盟三区")
+        tj100 = @("tj100-sgp.lol.qq.com", "联盟四区"); tj101 = @("tj101-sgp.lol.qq.com", "联盟五区")
+    }
+    if ($rc -and $map.ContainsKey($rc)) { $sgpHost = $map[$rc][0]; $srvName = $map[$rc][1] }
+} catch {}
 
 try {
-    $utf8Bytes = [System.Text.Encoding]::UTF8.GetBytes($jsonStr)
-    $analyzeRes = Invoke-RestMethod -Uri "$SiteOrigin/api/analyze" -Method Post -ContentType "application/json; charset=utf-8" -Body $utf8Bytes -TimeoutSec 60
-    if ($analyzeRes.ok -and $analyzeRes.shareId) {
-        $finalUrl = "$SiteOrigin/?r=$($analyzeRes.shareId)"
-        Write-Host ""
-        Write-Host "🎉 2026 全年报告生成成功！" -ForegroundColor Green
-        Write-Host "🔗 你的专属链接（可直接发给朋友看）：$finalUrl" -ForegroundColor Yellow
-        Write-Host ""
+    $dataset = Pull-FullYearSgp $lcu $targetInput $sgpHost $srvName 2026 { param($msg, $pct) Write-Host "`r⏳ $msg   " -NoNewline }
+    Write-Host "`n✅ 共拉取 $($dataset.matches.Count) 局 2026 全年对局！正在生成官网报告链接..." -ForegroundColor Green
+    $jsonStr = $dataset | ConvertTo-Json -Depth 8 -Compress
+    $res = Invoke-RestMethod -Uri "$SiteOrigin/api/analyze" -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($jsonStr)) -TimeoutSec 60
+    if ($res.ok -and $res.shareId) {
+        $finalUrl = "$SiteOrigin/?r=$($res.shareId)"
+        Write-Host "`n🎉 专属全年报告链接：$finalUrl`n" -ForegroundColor Yellow
         Start-Process $finalUrl
-    } else {
-        Write-Host "⚠️ 网站生成失败：$($analyzeRes.error)。你可以直接把桌面上的 JSON 拖进网页「导入本地战绩 JSON」！ " -ForegroundColor Yellow
     }
 } catch {
-    Write-Host "⚠️ 上传到网站超时或失败（可能 Render 正在唤醒）：$($_.Exception.Message)" -ForegroundColor Yellow
-    Write-Host "👉 桌面已经保存好完整的 $backupPath，打开 $SiteOrigin 点「导入本地战绩 JSON」直接拖进去就能秒出 16 页报告！" -ForegroundColor Cyan
+    Write-Host "`n❌ $($_.Exception.Message)" -ForegroundColor Red
 }
