@@ -45,6 +45,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 const runtimeCreds = {
   wegameCookie: process.env.WEGAME_COOKIE || '',
   sgpToken: process.env.SGP_TOKEN || '',
+  sgpBaseUrl: process.env.SGP_BASE_URL || '',
   riotApiKey: process.env.RIOT_API_KEY || '',
   adminSecret: process.env.ADMIN_SECRET || '',
 };
@@ -241,6 +242,20 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, time: new Date().toISOString() });
     }
 
+    // Zero-dependency Windows PowerShell full-year SGP helper (auto-filled with this site's origin!)
+    if (pathname === '/sync.ps1' && req.method === 'GET') {
+      const proto = req.headers['x-forwarded-proto'] || 'http';
+      const host = req.headers['x-forwarded-host'] || req.headers.host || `127.0.0.1:${PORT}`;
+      const origin = `${String(proto).split(',')[0].trim()}://${String(host).split(',')[0].trim()}`;
+      const psPath = path.join(__dirname, 'scripts/windows-sgp.ps1');
+      const scriptText = fs.readFileSync(psPath, 'utf8').replaceAll('__SITE_ORIGIN__', origin);
+      res.writeHead(200, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      return res.end(scriptText);
+    }
+
     if (pathname === '/api/public/config' && req.method === 'GET') {
       return sendJson(res, 200, {
         ok: true,
@@ -267,6 +282,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (typeof body.wegameCookie === 'string') runtimeCreds.wegameCookie = body.wegameCookie.trim();
       if (typeof body.sgpToken === 'string') runtimeCreds.sgpToken = body.sgpToken.trim();
+      if (typeof body.sgpBaseUrl === 'string') runtimeCreds.sgpBaseUrl = body.sgpBaseUrl.trim();
       if (typeof body.riotApiKey === 'string') runtimeCreds.riotApiKey = body.riotApiKey.trim();
       if (body.persist !== false) {
         try { persistLocalEnv(); } catch {}
@@ -389,7 +405,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/analyze' && req.method === 'POST') {
-      const body = await readBody(req);
+      const body = await readBody(req, 80 * 1024 * 1024);
       const rawMatches = Array.isArray(body) ? body : (body.matches || body.games || []);
       const meta = body.meta || {
         riotId: body.riotId || '召唤师#2026',
