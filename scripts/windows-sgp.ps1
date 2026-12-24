@@ -51,11 +51,10 @@ function Invoke-Lcu($lcu, $ep) {
     return Invoke-RestMethod -Uri "$($lcu.Base)$ep" -Headers $lcu.Headers -Method Get -TimeoutSec 15
 }
 
-# Slim raw SGP match to ~1/15 size while keeping 100% of fields analyzer.mjs needs!
+# Fast slim raw SGP match (~1/15 size, zero O(n^2) array reallocation!)
 function ConvertTo-SlimMatch($info) {
-    $slimPlayers = @()
-    foreach ($p in $info.participants) {
-        $slimPlayers += @{
+    $slimPlayers = @(foreach ($p in $info.participants) {
+        @{
             puuid                          = $p.puuid
             teamId                         = $p.teamId
             championId                     = $p.championId
@@ -91,7 +90,7 @@ function ConvertTo-SlimMatch($info) {
             playerAugment5                 = [int]$p.playerAugment5
             playerAugment6                 = [int]$p.playerAugment6
         }
-    }
+    })
     return @{
         info = @{
             gameId             = $info.gameId
@@ -254,10 +253,11 @@ if ($choice -eq "1") {
                     $progressCb = {
                         param($msg, $pct)
                         Write-Host "`r      ⏳ $msg   " -NoNewline
-                        if (((Get-Date) - $throttle.ts).TotalMilliseconds -ge 700) {
+                        # Only report progress across Pacific every 5s so SGP pagination runs at full domestic speed!
+                        if (((Get-Date) - $throttle.ts).TotalMilliseconds -ge 5000) {
                             $throttle.ts = Get-Date
                             $pBody = @{ jobId = $job.jobId; message = $msg; current = $pct; total = 100; adminSecret = $secret } | ConvertTo-Json -Compress
-                            try { Invoke-RestMethod -Uri "$SiteOrigin/api/relay/progress" -Headers $adminHeaders -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($pBody)) -TimeoutSec 6 | Out-Null } catch {}
+                            try { Invoke-RestMethod -Uri "$SiteOrigin/api/relay/progress" -Headers $adminHeaders -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($pBody)) -TimeoutSec 5 | Out-Null } catch {}
                         }
                     }
 

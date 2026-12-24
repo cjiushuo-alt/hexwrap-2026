@@ -108,8 +108,8 @@ function dispatchToRelay({ uid, serverCode, year, queueMode, onProgress }) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       relayState.activeJobs.delete(jobId);
-      reject(new Error('国内中继节点拉取超时（95秒）'));
-    }, 95000);
+      reject(new Error('国内中继节点拉取超时（240秒）'));
+    }, 240000);
 
     relayState.activeJobs.set(jobId, { resolve, reject, onProgress, timer });
 
@@ -466,6 +466,7 @@ const server = http.createServer(async (req, res) => {
         Connection: 'keep-alive',
       });
       const emit = (ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
+      const keepalive = setInterval(() => { try { res.write(': ping\n\n'); } catch {} }, 12000);
 
       try {
         const cached = reportCache.get(cacheKey);
@@ -513,6 +514,8 @@ const server = http.createServer(async (req, res) => {
         emit('done', { ok: true, report, shareId, cached: false });
       } catch (err) {
         emit('error', { message: err.message });
+      } finally {
+        clearInterval(keepalive);
       }
       return res.end();
     }
