@@ -8,24 +8,39 @@ const state = {
   maskId: false,
   customRiotId: '',
   footerTag: '叹息之桥 · 2026 海斗报告',
-  preset: 'carry',
   exporting: false,
   publicConfig: null,
 };
 
 const $ = (id) => document.getElementById(id);
+const landingView = $('landingView');
+const reportView = $('reportView');
 const cardStage = $('cardStage');
 const storyBar = $('storyBar');
-const pageNavList = $('pageNavList');
 const pageCounterText = $('pageCounterText');
 const inputDisplayId = $('inputDisplayId');
 const inputFooterTag = $('inputFooterTag');
 
 // =========================================================================
-// Initialize: Load Server Config + Check Shared Link / UID URL Params
+// View Switching: Landing Query <-> Immersive Report
+// =========================================================================
+function showLanding() {
+  reportView.classList.add('hidden');
+  landingView.classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+function showReport() {
+  landingView.classList.add('hidden');
+  reportView.classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+// =========================================================================
+// Initialize
 // =========================================================================
 async function init() {
-  buildStaticNav();
+  buildStoryBar();
   bindEvents();
   await loadPublicConfig();
 
@@ -34,27 +49,29 @@ async function init() {
   const urlUid = params.get('uid');
   const urlServer = params.get('server');
 
+  // Direct shared report link -> open Report View straight away
   if (shareId) {
     try {
       const res = await fetch(`/api/share/${encodeURIComponent(shareId)}`);
       const json = await res.json();
       if (json.ok && json.report) {
         applyReport(json.report, json.shareId);
-        showToast('✅ 已打开好友分享的 2026 海斗专属报告！');
+        showReport();
         return;
       }
     } catch {}
   }
 
+  // Deep-link UID auto-query
   if (urlUid) {
     $('queryUidInput').value = urlUid;
     if (urlServer) $('queryServerSelect').value = urlServer;
-    await loadDemo('carry'); // Show stage immediately while querying
     await runPublicUidQuery();
     return;
   }
 
-  await loadDemo('carry');
+  // Default: clean minimal landing query page!
+  showLanding();
 }
 
 function showToast(msg, ms = 2600) {
@@ -72,7 +89,6 @@ async function loadPublicConfig() {
     if (!cfg.ok) return;
     state.publicConfig = cfg;
 
-    // Populate 29 CN servers + 4 Riot regions
     $('optGroupCn').innerHTML = cfg.cnServers.map(s =>
       `<option value="${s.code}">${s.name}（${s.group} · ${s.code}）</option>`
     ).join('');
@@ -84,11 +100,12 @@ async function loadPublicConfig() {
     if (cfg.requiresAdminSecret) {
       $('adminSecretWrap').classList.remove('hidden');
     }
+
     const urlParams = new URLSearchParams(location.search);
     const showAdminByParam = urlParams.get('admin') === '1' || location.hash === '#admin';
-    // In cloud production mode, hide the admin button from normal visitors unless ?admin=1 is in URL
     if (cfg.isCloudProd && !showAdminByParam) {
       $('btnOpenAdmin').classList.add('hidden');
+      $('adminSep').classList.add('hidden');
     } else if (showAdminByParam) {
       $('adminModal').classList.remove('hidden');
     }
@@ -100,53 +117,34 @@ function updateProviderIndicators(providers = {}) {
   $('cloudStatusDot').classList.toggle('ready', Boolean(anyReady));
 
   $('adminProviderBadges').innerHTML = `
-    <span class="prov-pill ${providers.cnSgpReady ? 'ok' : ''}">国服 SGP：${providers.cnSgpReady ? '已就绪 ✅' : '未配置'}</span>
     <span class="prov-pill ${providers.cnWeGameReady ? 'ok' : ''}">国服 WeGame：${providers.cnWeGameReady ? '已就绪 ✅' : '未配置'}</span>
+    <span class="prov-pill ${providers.cnSgpReady ? 'ok' : ''}">国服 SGP：${providers.cnSgpReady ? '已就绪 ✅' : '未配置'}</span>
     <span class="prov-pill ${providers.riotReady ? 'ok' : ''}">外服 Riot：${providers.riotReady ? '已就绪 ✅' : '未配置'}</span>
   `;
 }
 
-function buildStaticNav() {
+function buildStoryBar() {
   storyBar.innerHTML = PAGE_DEFS.map((p, idx) =>
     `<div class="story-seg" data-idx="${idx}" title="${p.num} ${p.name}"></div>`
   ).join('');
-
-  pageNavList.innerHTML = PAGE_DEFS.map((p, idx) => `
-    <button class="page-nav-item" data-idx="${idx}">
-      <span class="page-nav-num">${p.num}</span>
-      <span>${p.name}</span>
-    </button>
-  `).join('');
 
   storyBar.addEventListener('click', (e) => {
     const seg = e.target.closest('.story-seg');
     if (seg) goToPage(Number(seg.dataset.idx));
   });
-
-  pageNavList.addEventListener('click', (e) => {
-    const btn = e.target.closest('.page-nav-item');
-    if (btn) {
-      goToPage(Number(btn.dataset.idx));
-      if (window.innerWidth <= 1160) {
-        $('cardViewport').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-  });
 }
 
 async function loadDemo(preset = 'carry') {
-  state.preset = preset;
-  document.querySelectorAll('.chip-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.preset === preset);
-  });
-
   try {
     const res = await fetch(`/api/demo?preset=${encodeURIComponent(preset)}`);
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || '加载失败');
     applyReport(json.report, null);
+    state.pageIndex = 0;
+    renderCurrentPage();
+    showReport();
   } catch (err) {
-    showToast('加载演示报告失败：' + err.message);
+    showToast('加载示例报告失败：' + err.message);
   }
 }
 
@@ -157,11 +155,11 @@ function applyReport(report, shareId = null) {
   inputDisplayId.value = report.meta.riotId;
 
   const sourceLabels = {
-    'riot-cloud': '☁️ Riot 官方云端',
+    'riot-cloud': '☁️ Riot 云端',
     'tencent-sgp-cloud': '☁️ 腾讯 SGP 云端',
     'wegame-cloud': '☁️ WeGame 云端',
-    'lcu-local': '🖥️ LOL 本机客户端',
-    'import-json': '📂 导入 JSON 战绩',
+    'lcu-local': '🖥️ LOL 客户端',
+    'import-json': '📂 导入 JSON',
   };
   $('metaSource').textContent = sourceLabels[report.meta.source] || '🎮 示例数据';
   $('metaMatches').textContent = `${report.meta.totalMatchesAnalyzed} 局`;
@@ -191,10 +189,6 @@ function renderCurrentPage() {
     seg.classList.toggle('active', idx === state.pageIndex);
     seg.classList.toggle('visited', idx < state.pageIndex);
   });
-
-  pageNavList.querySelectorAll('.page-nav-item').forEach((btn, idx) => {
-    btn.classList.toggle('active', idx === state.pageIndex);
-  });
 }
 
 function goToPage(idx) {
@@ -203,7 +197,7 @@ function goToPage(idx) {
 }
 
 // =========================================================================
-// Public Zero-Friction UID Cloud Query
+// Public UID Cloud Query
 // =========================================================================
 function setPublicQueryUi(show, pct = 10, text = '', isError = false, showConfigBtn = false) {
   $('publicQueryProgress').classList.toggle('hidden', !show);
@@ -217,7 +211,7 @@ async function runPublicUidQuery() {
   const uid = $('queryUidInput').value.trim();
   const serverCode = $('queryServerSelect').value;
   if (!uid) {
-    setPublicQueryUi(true, 100, '⚠️ 请输入召唤师 ID（如 猫猫头#47921）或 WeGame/掌盟 UID', true, false);
+    setPublicQueryUi(true, 100, '⚠️ 请输入召唤师 ID（如 昵称#编号）或 WeGame/掌盟 UID', true, false);
     $('queryUidInput').focus();
     return;
   }
@@ -257,13 +251,14 @@ async function runPublicUidQuery() {
           const pct = data.total ? Math.min(96, Math.max(10, Math.round((data.current / data.total) * 100))) : 35;
           setPublicQueryUi(true, pct, `⏳ ${data.message}`, false, false);
         } else if (ev === 'done' && data.report) {
-          setPublicQueryUi(true, 100, `✅ 查询成功！共分析 ${data.report.meta.totalMatchesAnalyzed} 局 2026 海斗对局`, false, false);
+          setPublicQueryUi(false);
           applyReport(data.report, data.shareId || null);
-          goToPage(0);
+          state.pageIndex = 0;
+          renderCurrentPage();
+          showReport();
           if (data.shareId) {
             history.replaceState(null, '', `/?r=${data.shareId}`);
           }
-          setTimeout(() => setPublicQueryUi(false), 3200);
           return;
         } else if (ev === 'error') {
           throw new Error(data.message || '查询失败');
@@ -274,24 +269,22 @@ async function runPublicUidQuery() {
     const rawMsg = err.message || '查询失败';
     const isNeedConfig = rawMsg.startsWith('NEED_CONFIG:');
     const cleanMsg = isNeedConfig ? rawMsg.split(':').slice(2).join(':') : rawMsg;
-    setPublicQueryUi(true, 100, `❌ ${cleanMsg}`, true, isNeedConfig);
+    const allowConfigShortcut = isNeedConfig && state.publicConfig && (!state.publicConfig.isCloudProd || new URLSearchParams(location.search).get('admin') === '1');
+    setPublicQueryUi(true, 100, `❌ ${cleanMsg}`, true, Boolean(allowConfigShortcut));
   } finally {
     $('btnPublicQuery').disabled = false;
   }
 }
 
 // =========================================================================
-// Shareable Short Link Generator
+// Shareable Short Link
 // =========================================================================
 async function copyShareLink() {
   if (!state.report) return;
   try {
     let shareId = state.shareId;
-    // Always save latest customized Riot ID if edited
     const reportCopy = structuredClone(state.report);
-    if (state.customRiotId.trim()) {
-      reportCopy.meta.riotId = state.customRiotId.trim();
-    }
+    if (state.customRiotId.trim()) reportCopy.meta.riotId = state.customRiotId.trim();
     if (!shareId || reportCopy.meta.riotId !== state.report.meta.riotId) {
       const res = await fetch('/api/share', {
         method: 'POST',
@@ -306,7 +299,7 @@ async function copyShareLink() {
     const shareUrl = `${location.origin}/?r=${shareId}`;
     history.replaceState(null, '', `/?r=${shareId}`);
     await navigator.clipboard.writeText(shareUrl).catch(() => {});
-    showToast(`🔗 专属分享链接已复制：${shareUrl}`);
+    showToast(`🔗 分享链接已复制：${shareUrl}`);
   } catch (err) {
     showToast('❌ 生成分享链接失败：' + err.message);
   }
@@ -322,9 +315,7 @@ function showAdminMsg(text, isErr = false) {
 }
 
 async function saveAdminConfig() {
-  const payload = {
-    adminSecret: $('adminSecretInput').value.trim(),
-  };
+  const payload = { adminSecret: $('adminSecretInput').value.trim() };
   const sgp = $('adminSgpInput').value.trim();
   const wg = $('adminWeGameInput').value.trim();
   const riot = $('adminRiotInput').value.trim();
@@ -333,9 +324,8 @@ async function saveAdminConfig() {
   if (riot) payload.riotApiKey = riot;
 
   if (!sgp && !wg && !riot) {
-    return showAdminMsg('⚠️ 请至少填入一项云端凭据（或点击上方「一键从本机 LOL 武装国服」）', true);
+    return showAdminMsg('⚠️ 请至少填入一项云端凭据', true);
   }
-
   try {
     const res = await fetch('/api/admin/config', {
       method: 'POST',
@@ -380,14 +370,13 @@ function bindEvents() {
     runPublicUidQuery();
   });
 
-  $('btnQuickOpenAdmin').addEventListener('click', () => {
-    $('adminModal').classList.remove('hidden');
+  $('btnViewSample').addEventListener('click', () => loadDemo('carry'));
+  $('btnBackToLanding').addEventListener('click', () => {
+    history.replaceState(null, '', '/');
+    showLanding();
   });
 
-  document.querySelectorAll('.chip-btn').forEach(btn => {
-    btn.addEventListener('click', () => loadDemo(btn.dataset.preset));
-  });
-
+  $('btnQuickOpenAdmin').addEventListener('click', () => $('adminModal').classList.remove('hidden'));
   $('btnPrev').addEventListener('click', () => goToPage(state.pageIndex - 1));
   $('btnNext').addEventListener('click', () => goToPage(state.pageIndex + 1));
 
@@ -402,7 +391,7 @@ function bindEvents() {
       $('gridModal').classList.add('hidden');
       return;
     }
-    if (anyModalOpen) return;
+    if (anyModalOpen || reportView.classList.contains('hidden')) return;
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goToPage(state.pageIndex + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); goToPage(state.pageIndex - 1); }
   });
@@ -431,6 +420,10 @@ function bindEvents() {
     btn.textContent = state.maskId ? '🙈 昵称打码：开' : '👀 昵称打码：关';
     btn.classList.toggle('active-mask', state.maskId);
     renderCurrentPage();
+  });
+
+  $('btnToggleCustomize').addEventListener('click', () => {
+    $('customizeDrawer').classList.toggle('hidden');
   });
 
   inputDisplayId.addEventListener('input', (e) => { state.customRiotId = e.target.value; renderCurrentPage(); });
@@ -557,7 +550,12 @@ async function consumeModalSse(url, payload) {
       } else if (ev === 'done' && data.report) {
         showFetchStatus(`✅ 分析完成！共 ${data.report.meta.totalMatchesAnalyzed} 局`, 100);
         applyReport(data.report, data.shareId || null);
-        setTimeout(() => $('importModal').classList.add('hidden'), 600);
+        state.pageIndex = 0;
+        renderCurrentPage();
+        setTimeout(() => {
+          $('importModal').classList.add('hidden');
+          showReport();
+        }, 450);
         return;
       } else if (ev === 'error') {
         throw new Error(data.message || '拉取失败');
@@ -623,7 +621,12 @@ async function handleJsonFile(file) {
     if (!json.ok) throw new Error(json.error || '分析失败');
     showFetchStatus(`✅ 成功解析 ${json.report.meta.totalMatchesAnalyzed} 局 2026 战绩！`, 100);
     applyReport(json.report, json.shareId || null);
-    setTimeout(() => $('importModal').classList.add('hidden'), 550);
+    state.pageIndex = 0;
+    renderCurrentPage();
+    setTimeout(() => {
+      $('importModal').classList.add('hidden');
+      showReport();
+    }, 450);
   } catch (err) {
     showFetchStatus(`❌ JSON 解析失败：${err.message}`, 100, true);
   }

@@ -7,48 +7,36 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-badge">SIGH ABYSS</span>
-        <div>
-          <h1 class="brand-title">叹息之桥 · 2026 海斗专属报告</h1>
-          <p class="brand-sub">输入召唤师 ID 或 UID，生成你的 2026 海克斯大乱斗年度总结</p>
-        </div>
-      </div>
+  <!-- =================================================================
+       VIEW 1: MINIMAL LANDING QUERY VIEW (首页：只展示「叹息之桥」+ 查询入口)
+       ================================================================= -->
+  <main id="landingView" class="landing-view">
+    <div class="landing-card">
+      <div class="landing-badge">SIGH ABYSS · 2026</div>
+      <h1 class="landing-title">叹息之桥</h1>
+      <p class="landing-sub">2026 海克斯大乱斗年度专属报告</p>
 
-      <div class="topbar-actions">
-        <div class="preset-group" title="切换示例数据预览效果">
-          <button class="chip-btn active" data-preset="carry">示例·战神</button>
-          <button class="chip-btn" data-preset="gambler">示例·赌狗</button>
-          <button class="chip-btn" data-preset="charity">示例·慈善家</button>
+      <form id="publicQueryForm" class="landing-form">
+        <div class="landing-field">
+          <label for="queryServerSelect">选择大区</label>
+          <select id="queryServerSelect" class="neo-input landing-input" aria-label="选择大区">
+            <optgroup label="🇨🇳 国服大区" id="optGroupCn"></optgroup>
+            <optgroup label="🌍 外服大区" id="optGroupRiot"></optgroup>
+          </select>
         </div>
-        <button id="btnOpenImport" class="neo-btn neo-btn-cream">
-          📂 导入战绩
-        </button>
-        <button id="btnOpenAdmin" class="neo-btn neo-btn-ink" title="云端查战绩凭据配置">
-          <span id="cloudStatusDot" class="status-dot"></span>
-          ⚙️ 站长配置
-        </button>
-      </div>
-    </header>
 
-    <!-- Public Zero-Friction UID Query Hero Bar -->
-    <section class="query-hero">
-      <form id="publicQueryForm" class="query-bar">
-        <select id="queryServerSelect" class="neo-input query-server" aria-label="选择大区">
-          <optgroup label="🇨🇳 国服大区" id="optGroupCn"></optgroup>
-          <optgroup label="🌍 外服大区" id="optGroupRiot"></optgroup>
-        </select>
-        <input
-          id="queryUidInput"
-          class="neo-input query-uid"
-          type="text"
-          placeholder="输入召唤师 ID（如 昵称#编号）或 WeGame/掌盟 UID"
-          autocomplete="off"
-        />
-        <button id="btnPublicQuery" type="submit" class="neo-btn neo-btn-primary query-submit">
+        <div class="landing-field">
+          <label for="queryUidInput">召唤师 ID 或 UID</label>
+          <input
+            id="queryUidInput"
+            class="neo-input landing-input"
+            type="text"
+            placeholder="输入召唤师 ID（如 昵称#编号）或 WeGame / 掌盟 UID"
+            autocomplete="off"
+          />
+        </div>
+
+        <button id="btnPublicQuery" type="submit" class="neo-btn neo-btn-primary landing-submit">
           ⚡ 生成我的 2026 报告
         </button>
       </form>
@@ -60,96 +48,83 @@
           <button id="btnQuickOpenAdmin" type="button" class="inline-link-btn hidden">去配置云端凭据 →</button>
         </div>
       </div>
+
+      <div class="landing-aux">
+        <button id="btnViewSample" type="button" class="aux-link">预览示例报告</button>
+        <span class="aux-sep">·</span>
+        <button id="btnOpenImport" type="button" class="aux-link">导入本地战绩 JSON</button>
+        <span id="adminSep" class="aux-sep">·</span>
+        <button id="btnOpenAdmin" type="button" class="aux-link">
+          <span id="cloudStatusDot" class="status-dot"></span> 站长配置
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =================================================================
+       VIEW 2: IMMERSIVE REPORT VIEW (查询完成 / 打开分享链接后进入)
+       ================================================================= -->
+  <div id="reportView" class="report-view hidden">
+    <header class="report-topbar">
+      <button id="btnBackToLanding" class="neo-btn neo-btn-cream report-back-btn">← 重新查询</button>
+      <div class="report-brand">
+        <span class="brand-badge-sm">SIGH ABYSS</span>
+        <span class="report-brand-title">叹息之桥 · 2026</span>
+      </div>
+      <div class="report-top-right">
+        <span id="pageCounterText" class="panel-pill">01 / 15</span>
+      </div>
+    </header>
+
+    <section class="report-stage-wrap">
+      <!-- Story Progress Bar -->
+      <div id="storyBar" class="story-bar"></div>
+
+      <!-- Card + Arrows -->
+      <div class="stage-row">
+        <button id="btnPrev" class="nav-arrow" aria-label="上一页">‹</button>
+        <div class="card-viewport" id="cardViewport">
+          <div id="cardStage" class="xhs-card"></div>
+        </div>
+        <button id="btnNext" class="nav-arrow" aria-label="下一页">›</button>
+      </div>
+
+      <!-- Compact Controls Dock -->
+      <div class="stage-dock">
+        <button id="btnToggleTone" class="dock-btn active-roast">🔥 毒舌锐评：开</button>
+        <button id="btnToggleMask" class="dock-btn">👀 昵称打码：关</button>
+        <button id="btnOpenGrid" class="dock-btn">⊞ 总览</button>
+        <button id="btnToggleCustomize" class="dock-btn">✏️ 改昵称/签名</button>
+      </div>
+
+      <!-- Collapsible Customize Drawer -->
+      <div id="customizeDrawer" class="customize-drawer hidden">
+        <label class="field-label">
+          <span>显示 ID</span>
+          <input id="inputDisplayId" class="neo-input" type="text" placeholder="召唤师显示 ID" />
+        </label>
+        <label class="field-label">
+          <span>底部签名</span>
+          <input id="inputFooterTag" class="neo-input" type="text" value="叹息之桥 · 2026 海斗报告" />
+        </label>
+        <div class="customize-meta">
+          <span id="metaSource">示例数据</span> · <span id="metaMatches">342 局</span> · <span id="metaYear">2026</span>
+        </div>
+      </div>
+
+      <!-- Clean Share & Export Action Bar -->
+      <div class="report-export-bar">
+        <button id="btnCopyShareLink" class="neo-btn neo-btn-mint">🔗 复制分享链接</button>
+        <button id="btnExportCurrent" class="neo-btn neo-btn-yellow">📸 保存当前页</button>
+        <button id="btnExportZip" class="neo-btn neo-btn-pink">📦 打包全部 (ZIP)</button>
+        <button id="btnExportLong" class="neo-btn neo-btn-ink">📜 导出完整长图</button>
+      </div>
+
+      <div id="exportProgress" class="export-progress report-export-progress hidden">
+        <div class="progress-track"><div id="exportProgressFill" class="progress-fill"></div></div>
+        <p id="exportProgressText" class="progress-text">准备导出...</p>
+      </div>
     </section>
-
-    <!-- Main Studio Layout -->
-    <main class="studio">
-      <!-- Left: Page Outline Nav -->
-      <aside class="sidebar-left">
-        <div class="panel-header">
-          <span class="panel-title">报告目录</span>
-          <span id="pageCounterText" class="panel-pill">01 / 15</span>
-        </div>
-        <nav id="pageNavList" class="page-nav-list"></nav>
-      </aside>
-
-      <!-- Center: Interactive 3:4 Card Stage -->
-      <section class="stage-column">
-        <div id="storyBar" class="story-bar"></div>
-
-        <div class="stage-row">
-          <button id="btnPrev" class="nav-arrow" aria-label="上一页">‹</button>
-          <div class="card-viewport" id="cardViewport">
-            <div id="cardStage" class="xhs-card"></div>
-          </div>
-          <button id="btnNext" class="nav-arrow" aria-label="下一页">›</button>
-        </div>
-
-        <div class="stage-dock">
-          <button id="btnToggleTone" class="dock-btn active-roast">🔥 毒舌锐评：开</button>
-          <button id="btnToggleMask" class="dock-btn">👀 昵称打码：关</button>
-          <button id="btnOpenGrid" class="dock-btn">⊞ 总览</button>
-          <span class="dock-hint">支持 ← → 键或左右滑动翻页</span>
-        </div>
-      </section>
-
-      <!-- Right: Share, Export & Customize Panel -->
-      <aside class="sidebar-right">
-        <div class="neo-panel">
-          <div class="panel-header">
-            <span class="panel-title">分享 & 保存</span>
-            <span class="panel-pill green">高清</span>
-          </div>
-
-          <div class="export-stack">
-            <button id="btnCopyShareLink" class="neo-btn neo-btn-mint full">
-              🔗 复制专属分享链接
-            </button>
-            <button id="btnExportCurrent" class="neo-btn neo-btn-yellow full">
-              📸 保存当前页图片
-            </button>
-            <button id="btnExportZip" class="neo-btn neo-btn-pink full">
-              📦 打包导出全部图片 (ZIP)
-            </button>
-            <button id="btnExportLong" class="neo-btn neo-btn-ink full">
-              📜 导出完整长图
-            </button>
-          </div>
-          <div id="exportProgress" class="export-progress hidden">
-            <div class="progress-track"><div id="exportProgressFill" class="progress-fill"></div></div>
-            <p id="exportProgressText" class="progress-text">准备导出...</p>
-          </div>
-        </div>
-
-        <div class="neo-panel">
-          <div class="panel-header">
-            <span class="panel-title">个性化设置</span>
-          </div>
-
-          <label class="field-label">
-            <span>召唤师显示 ID</span>
-            <input id="inputDisplayId" class="neo-input" type="text" placeholder="例如：深渊召唤师#2026" />
-          </label>
-
-          <label class="field-label">
-            <span>卡片底部签名</span>
-            <input id="inputFooterTag" class="neo-input" type="text" value="叹息之桥 · 2026 海斗报告" />
-          </label>
-
-          <div class="data-summary-box" id="dataSummaryBox">
-            <div class="summary-row"><span>数据来源</span><strong id="metaSource">示例数据</strong></div>
-            <div class="summary-row"><span>统计对局</span><strong id="metaMatches">342 局</strong></div>
-            <div class="summary-row"><span>统计年份</span><strong id="metaYear">2026 全年</strong></div>
-          </div>
-        </div>
-      </aside>
-    </main>
-
-    <!-- Squad Honor Roll Footer -->
-    <footer class="squad-footer">
-      <span class="squad-footer-badge">✦ 叹息之桥 2026 荣誉车队</span>
-      <span class="squad-footer-names">原应叹息 · 我好累好累啊 · Matrix · zhying · 晚安 · Gloria · 起风了 · 线高小王子3号</span>
-    </footer>
   </div>
 
   <!-- Admin Cloud Credentials Modal -->
@@ -164,7 +139,7 @@
       </div>
 
       <div class="info-callout">
-        <strong>上游凭据说明：</strong> 腾讯国服（SGP / WeGame）与 Riot 外服接口需要登录态或 API Key。下方三条通道<strong>任选其一</strong>配置即可启用对应区服查询：
+        <strong>上游凭据说明：</strong> 腾讯国服（WeGame / SGP）与 Riot 外服接口需要登录态或 API Key。下方三条通道<strong>任选其一</strong>配置即可启用对应区服查询：
       </div>
 
       <div id="adminProviderBadges" class="provider-badges"></div>
@@ -179,20 +154,20 @@
 
       <div class="form-grid" style="margin-top:12px;">
         <label class="field-label full-span">
-          <span>通道 1 · 国服腾讯 SGP Token（查任意国服 昵称#编号，含全部海克斯符文）</span>
-          <input id="adminSgpInput" class="neo-input" type="password" placeholder="粘贴 JWT Token，或点击上方从本机提取" />
+          <span>通道 1 · 国服 WeGame Cookie（Mac 最省事：登录 wegame.com.cn 后 F12 复制请求头 Cookie）</span>
+          <input id="adminWeGameInput" class="neo-input" type="password" placeholder="粘贴 WeGame 网页端完整 Cookie" />
         </label>
         <label class="field-label full-span">
-          <span>通道 2 · 国服 WeGame Cookie（登录 wegame.com.cn 后 F12 复制请求头 Cookie）</span>
-          <input id="adminWeGameInput" class="neo-input" type="password" placeholder="粘贴 WeGame 网页端完整 Cookie" />
+          <span>通道 2 · 国服腾讯 SGP Token（查任意国服 昵称#编号，含全部海克斯符文）</span>
+          <input id="adminSgpInput" class="neo-input" type="password" placeholder="粘贴 JWT Token，或点击上方从本机提取" />
         </label>
         <label class="field-label full-span">
           <span>通道 3 · 外服 Riot API Key（developer.riotgames.com 申请，支持韩/日/台/美/欧）</span>
           <input id="adminRiotInput" class="neo-input" type="password" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
         </label>
         <label id="adminSecretWrap" class="field-label full-span hidden">
-          <span>站长管理密钥（ADMIN_SECRET）</span>
-          <input id="adminSecretInput" class="neo-input" type="password" placeholder="输入部署时设置的 ADMIN_SECRET" />
+          <span>站长管理密钥（ADMIN_SECRET，可在 Render 的 Environment 页面查看）</span>
+          <input id="adminSecretInput" class="neo-input" type="password" placeholder="输入 Render 里的 ADMIN_SECRET" />
         </label>
       </div>
 
@@ -201,21 +176,21 @@
     </div>
   </div>
 
-  <!-- Local / JSON / Direct Import Modal -->
+  <!-- Local / JSON Import Modal -->
   <div id="importModal" class="modal-backdrop hidden">
     <div class="modal-box neo-panel">
       <div class="modal-head">
         <div>
-          <h2>📂 导入 JSON / 本机客户端抓取</h2>
-          <p class="modal-sub">除了顶部直接输 UID 云查，也支持拖入战绩 JSON 或直接拉取本机 LOL 客户端</p>
+          <h2>📂 导入战绩 JSON / 本机客户端抓取</h2>
+          <p class="modal-sub">支持拖入标准战绩 JSON 文件，或在本地连接英雄联盟客户端抓取</p>
         </div>
         <button id="btnCloseImport" class="close-btn">✕</button>
       </div>
 
       <div class="tab-bar">
-        <button class="tab-btn active" data-tab="json">📂 导入 JSON 战绩文件</button>
-        <button class="tab-btn" data-tab="cn">🖥️ 拉取本机 LOL 客户端</button>
-        <button class="tab-btn" data-tab="riot">🔑 自带 Riot Key 查外服</button>
+        <button class="tab-btn active" data-tab="json">📂 导入 JSON</button>
+        <button class="tab-btn" data-tab="cn">🖥️ 本机 LOL 客户端</button>
+        <button class="tab-btn" data-tab="riot">🔑 自带 Riot Key</button>
       </div>
 
       <div class="tab-panel active" id="tab-json">
@@ -225,7 +200,7 @@
           <p class="drop-sub">支持 Riot Match-v5 JSON 数组、<code>npm run fetch-cn</code> 导出文件、或标准战绩结构</p>
           <div class="btn-row center">
             <button id="btnPickJson" class="neo-btn neo-btn-yellow">选择 JSON 文件</button>
-            <a href="/api/demo/download?preset=carry" class="neo-btn neo-btn-cream">下载示例 JSON 格式</a>
+            <a href="/api/demo/download?preset=carry" class="neo-btn neo-btn-cream">下载示例 JSON</a>
           </div>
         </div>
       </div>
@@ -237,11 +212,7 @@
         </div>
         <div class="btn-row">
           <button id="btnCheckLcu" class="neo-btn neo-btn-cream">🔍 检测本机 LOL 客户端</button>
-          <button id="btnStartLcuFetch" class="neo-btn neo-btn-yellow">🚀 拉取我本机的 2026 战绩</button>
-        </div>
-        <div class="cli-tip">
-          <span>独立脚本导出 JSON：</span>
-          <code>npm run fetch-cn</code>
+          <button id="btnStartLcuFetch" class="neo-btn neo-btn-yellow">🚀 拉取本机 2026 战绩</button>
         </div>
       </div>
 
@@ -281,7 +252,7 @@
       <div class="modal-head">
         <div>
           <h2>报告全景一览</h2>
-          <p class="modal-sub">点击任意一页快速跳转，支持单页保存或打包导出</p>
+          <p class="modal-sub">点击任意一页快速跳转</p>
         </div>
         <button id="btnCloseGrid" class="close-btn">✕</button>
       </div>

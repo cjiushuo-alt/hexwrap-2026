@@ -27,6 +27,204 @@ body {
   min-height: 100vh;
 }
 
+/* ===== View 1: Minimal Clean Landing Query Page ===== */
+.landing-view {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px;
+}
+
+.landing-card {
+  width: 500px;
+  max-width: 100%;
+  background: var(--cream);
+  border: 3.5px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 8px 8px 0 var(--ink);
+  padding: 36px 30px 26px;
+  text-align: center;
+}
+
+.landing-badge {
+  display: inline-block;
+  background: var(--ink);
+  color: var(--yellow);
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding: 6px 14px;
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--pink);
+  margin-bottom: 16px;
+}
+
+.landing-title {
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  color: var(--ink);
+  text-shadow: 4px 4px 0 var(--yellow);
+  margin-bottom: 10px;
+}
+
+.landing-sub {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-bottom: 26px;
+}
+
+.landing-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.landing-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.landing-field label {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+  padding-left: 2px;
+}
+
+.landing-input {
+  height: 46px;
+  font-size: 14px;
+  border-radius: 13px;
+}
+
+.landing-submit {
+  height: 50px;
+  font-size: 15.5px;
+  border-radius: 14px;
+  margin-top: 4px;
+}
+
+.landing-aux {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 2px dashed rgba(28, 26, 58, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aux-link {
+  background: none;
+  border: none;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+}
+.aux-link:hover { color: var(--ink); text-decoration: underline; }
+.aux-sep { color: rgba(28, 26, 58, 0.3); font-weight: 900; }
+
+/* ===== View 2: Focused Immersive Report View ===== */
+.report-view {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 16px 18px 34px;
+}
+
+.report-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--cream);
+  border: var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 10px 14px;
+  margin-bottom: 18px;
+}
+
+.report-back-btn { padding: 7px 12px; font-size: 12.5px; }
+
+.report-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.brand-badge-sm {
+  background: var(--ink);
+  color: var(--yellow);
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.report-brand-title {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.report-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+}
+
+.customize-drawer {
+  width: 450px;
+  max-width: 100%;
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 13px 14px 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.customize-drawer .field-label { margin-bottom: 0; }
+
+.customize-meta {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  text-align: center;
+  padding-top: 4px;
+  border-top: 1.5px dashed rgba(28, 26, 58, 0.2);
+}
+
+.report-export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 2px;
+}
+
+.report-export-progress {
+  width: 450px;
+  max-width: 100%;
+  margin-top: 0;
+}
+
 /* ===== Topbar ===== */
 .app-shell {
   max-width: 1440px;
