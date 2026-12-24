@@ -111,15 +111,29 @@ function dispatchToRelay({ uid, serverCode, year, queueMode, onProgress }) {
       reject(new Error('国内中继节点拉取超时（240秒）'));
     }, 240000);
 
-    relayState.activeJobs.set(jobId, { resolve, reject, onProgress, timer });
+    let pickupTimer = null;
+    const jobEntry = { resolve, reject, onProgress, timer, pickedUp: false, clearPickup: () => { if (pickupTimer) clearTimeout(pickupTimer); } };
+    relayState.activeJobs.set(jobId, jobEntry);
 
     if (relayState.waitingPoll) {
       const { res, timer: pollTimer } = relayState.waitingPoll;
       clearTimeout(pollTimer);
       relayState.waitingPoll = null;
+      jobEntry.pickedUp = true;
       sendJson(res, 200, { ok: true, job: jobPayload });
     } else {
       relayState.pendingJobs.push(jobPayload);
+      // Fast 10s pickup guard: if Windows just disconnected, immediately fall back to WeGame instead of hanging!
+      pickupTimer = setTimeout(() => {
+        const entry = relayState.activeJobs.get(jobId);
+        if (entry && !entry.pickedUp) {
+          clearTimeout(entry.timer);
+          relayState.activeJobs.delete(jobId);
+          const idx = relayState.pendingJobs.findIndex(j => j.jobId === jobId);
+          if (idx >= 0) relayState.pendingJobs.splice(idx, 1);
+          reject(new Error('国内中继刚离线，已快速切换备用通道'));
+        }
+      }, 10000);
     }
   });
 }
@@ -384,6 +398,11 @@ const server = http.createServer(async (req, res) => {
 
       if (relayState.pendingJobs.length > 0) {
         const nextJob = relayState.pendingJobs.shift();
+        const active = relayState.activeJobs.get(nextJob.jobId);
+        if (active) {
+          active.pickedUp = true;
+          active.clearPickup();
+        }
         return sendJson(res, 200, { ok: true, job: nextJob });
       }
 
@@ -438,6 +457,7 @@ const server = http.createServer(async (req, res) => {
       const job = relayState.activeJobs.get(body.jobId);
       if (job) {
         clearTimeout(job.timer);
+        job.clearPickup();
         relayState.activeJobs.delete(body.jobId);
         if (body.ok && body.dataset?.matches?.length) {
           job.resolve(body.dataset);
