@@ -143,12 +143,14 @@ async function bootstrapRiotMetadata() {
   }
 
   try {
-    const aRes = await fetch('https://raw.communitydragon.org/latest/cdragon/arena/zh_cn.json', { signal: AbortSignal.timeout(8000) });
+    // Official CommunityDragon cherry-augments.json (600+ zh_CN augments including 2026 ARAM Mayhem IDs!)
+    const aRes = await fetch('https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/zh_cn/v1/cherry-augments.json', { signal: AbortSignal.timeout(10000) });
     if (aRes.ok) {
       const aJson = await aRes.json();
-      if (Array.isArray(aJson?.augments)) {
-        mergeDynamicAugments(aJson.augments);
-        console.log(`[meta] 已同步 CommunityDragon 海克斯符文库 (${Object.keys(getAllAugments()).length} 个)`);
+      const list = Array.isArray(aJson) ? aJson : aJson?.augments;
+      if (Array.isArray(list)) {
+        mergeDynamicAugments(list);
+        console.log(`[meta] 已同步 CommunityDragon 海克斯符文库 (${Object.keys(getAllAugments()).length} 个，含 2026 海斗全量中文名)`);
       }
     }
   } catch {
