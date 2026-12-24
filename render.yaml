@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: hexwrap-2026
+    runtime: node
+    plan: free
+    healthCheckPath: /api/health
+    buildCommand: npm install --omit=dev
+    startCommand: node server.mjs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_SECRET
+        generateValue: true
+      - key: WEGAME_COOKIE
+        sync: false
+      - key: SGP_TOKEN
+        sync: false
+      - key: RIOT_API_KEY
+        sync: false

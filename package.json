@@ -1,0 +1,19 @@
+{
+  "name": "hexwrap-2026",
+  "version": "1.0.0",
+  "description": "2026 海斗（海克斯大乱斗）15页专属年度报告生成器 — 免费开源对标版",
+  "type": "module",
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "fetch-cn": "node scripts/fetch-lcu-sgp.mjs",
+    "sync-token": "node scripts/sync-sgp-token.mjs"
+  },
+  "dependencies": {
+    "html-to-image": "^1.11.13",
+    "jszip": "^3.10.1"
+  }
+}
