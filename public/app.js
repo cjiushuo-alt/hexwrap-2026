@@ -5,9 +5,9 @@ const state = {
   shareId: null,
   pageIndex: 0,
   roastMode: true,
-  maskId: true,
+  maskId: false,
   customRiotId: '',
-  footerTag: 'HEXWRAP 2026 · 免费开源版',
+  footerTag: '叹息之桥 · 2026 海斗报告',
   preset: 'carry',
   exporting: false,
   publicConfig: null,
@@ -163,7 +163,7 @@ function applyReport(report, shareId = null) {
     'lcu-local': '🖥️ LOL 本机客户端',
     'import-json': '📂 导入 JSON 战绩',
   };
-  $('metaSource').textContent = sourceLabels[report.meta.source] || '🎮 演示数据（342+局）';
+  $('metaSource').textContent = sourceLabels[report.meta.source] || '🎮 示例数据';
   $('metaMatches').textContent = `${report.meta.totalMatchesAnalyzed} 局`;
   $('metaYear').textContent = `${report.meta.year} 全年`;
 
@@ -345,7 +345,7 @@ async function saveAdminConfig() {
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || '保存失败');
     updateProviderIndicators(json.providers);
-    showAdminMsg('✅ 云端凭据已生效！现在所有打开本网页的人都可以直接输 UID / ID 免费查询 2026 海斗报告！');
+    showAdminMsg('✅ 云端凭据已生效，现可直接按召唤师 ID / UID 查询战绩！');
     $('adminSgpInput').value = '';
     $('adminWeGameInput').value = '';
     $('adminRiotInput').value = '';
@@ -676,10 +676,10 @@ function triggerDownload(href, filename) {
 async function exportCurrentCard() {
   if (!state.report || state.exporting) return;
   const p = PAGE_DEFS[state.pageIndex];
-  setExportProgress(true, 45, `正在渲染第 ${p.num} 页（1350×1800 小红书高清）...`);
+  setExportProgress(true, 45, `正在渲染第 ${p.num} 页高清图片...`);
   try {
     const dataUrl = await renderPageToDataUrl(state.pageIndex, 3);
-    setExportProgress(true, 100, `✅ 第 ${p.num} 页导出完成！`);
+    setExportProgress(true, 100, `✅ 第 ${p.num} 页保存完成！`);
     triggerDownload(dataUrl, `海斗2026_${p.num}_${p.name.replace(/\s+/g, '')}.png`);
   } catch (err) {
     showToast('导出失败：' + err.message);
@@ -690,7 +690,7 @@ async function exportCurrentCard() {
 
 async function exportAllZip() {
   if (!state.report || state.exporting) return;
-  setExportProgress(true, 5, '正在打包 15 张小红书高清卡片...');
+  setExportProgress(true, 5, '正在打包全部报告卡片...');
   try {
     const zip = new window.JSZip();
     for (let i = 0; i < PAGE_DEFS.length; i++) {
@@ -702,9 +702,9 @@ async function exportAllZip() {
     setExportProgress(true, 95, '正在压缩生成 ZIP...');
     const blob = await zip.generateAsync({ type: 'blob' });
     const url = URL.createObjectURL(blob);
-    triggerDownload(url, `2026海斗专属报告_15张小红书卡片.zip`);
+    triggerDownload(url, `2026海斗专属报告_全套卡片.zip`);
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    setExportProgress(true, 100, '✅ 全套 15 张高清卡片打包完成！');
+    setExportProgress(true, 100, '✅ 全套高清卡片打包完成！');
   } catch (err) {
     showToast('打包失败：' + err.message);
   } finally {
@@ -714,7 +714,7 @@ async function exportAllZip() {
 
 async function exportLongPoster() {
   if (!state.report || state.exporting) return;
-  setExportProgress(true, 5, '正在拼接 2026 超长战绩总结图...');
+  setExportProgress(true, 5, '正在拼接 2026 完整战绩长图...');
   try {
     const scale = 2;
     const cardW = 450 * scale;
@@ -737,9 +737,9 @@ async function exportLongPoster() {
       ctx.drawImage(img, pad, pad + i * (cardH + gap), cardW, cardH);
     }
 
-    setExportProgress(true, 97, '正在生成最终超长 PNG...');
-    triggerDownload(canvas.toDataURL('image/png'), `2026海斗专属报告_15页超长总结图.png`);
-    setExportProgress(true, 100, '✅ 2026 超长总结图导出完成！');
+    setExportProgress(true, 97, '正在生成最终长图 PNG...');
+    triggerDownload(canvas.toDataURL('image/png'), `2026海斗专属报告_完整长图.png`);
+    setExportProgress(true, 100, '✅ 2026 完整长图导出完成！');
   } catch (err) {
     showToast('长图拼接失败：' + err.message);
   } finally {

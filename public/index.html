@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>HEXWRAP 2026 · 海斗专属年度报告（输入 UID 免费直查）</title>
+  <title>叹息之桥 · 2026 海斗专属报告</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -11,23 +11,23 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <span class="brand-badge">HEXWRAP</span>
+        <span class="brand-badge">SIGH ABYSS</span>
         <div>
-          <h1 class="brand-title">2026 海斗专属报告</h1>
-          <p class="brand-sub">输入召唤师 ID / UID 直接生成 15 页年度总结 · 永久免费 · 小红书 3:4 卡片直出</p>
+          <h1 class="brand-title">叹息之桥 · 2026 海斗专属报告</h1>
+          <p class="brand-sub">输入召唤师 ID 或 UID，生成你的 2026 海克斯大乱斗年度总结</p>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <div class="preset-group" title="切换演示人设预览效果">
-          <button class="chip-btn active" data-preset="carry">演示·战神</button>
-          <button class="chip-btn" data-preset="gambler">演示·赌狗</button>
-          <button class="chip-btn" data-preset="charity">演示·慈善家</button>
+        <div class="preset-group" title="切换示例数据预览效果">
+          <button class="chip-btn active" data-preset="carry">示例·战神</button>
+          <button class="chip-btn" data-preset="gambler">示例·赌狗</button>
+          <button class="chip-btn" data-preset="charity">示例·慈善家</button>
         </div>
         <button id="btnOpenImport" class="neo-btn neo-btn-cream">
-          📂 JSON / 本地抓
+          📂 导入战绩
         </button>
-        <button id="btnOpenAdmin" class="neo-btn neo-btn-ink" title="站长配置一次云端凭据，发给别人的链接输入 UID 就能直接查">
+        <button id="btnOpenAdmin" class="neo-btn neo-btn-ink" title="云端查战绩凭据配置">
           <span id="cloudStatusDot" class="status-dot"></span>
           ⚙️ 站长配置
         </button>
@@ -38,18 +38,18 @@
     <section class="query-hero">
       <form id="publicQueryForm" class="query-bar">
         <select id="queryServerSelect" class="neo-input query-server" aria-label="选择大区">
-          <optgroup label="🇨🇳 国服大区（29区全支持）" id="optGroupCn"></optgroup>
-          <optgroup label="🌍 外服大区（Riot 官方直连）" id="optGroupRiot"></optgroup>
+          <optgroup label="🇨🇳 国服大区" id="optGroupCn"></optgroup>
+          <optgroup label="🌍 外服大区" id="optGroupRiot"></optgroup>
         </select>
         <input
           id="queryUidInput"
           class="neo-input query-uid"
           type="text"
-          placeholder="输入召唤师 ID（如 猫猫头#47921）或 WeGame/掌盟 UID / PUUID"
+          placeholder="输入召唤师 ID（如 原应叹息#2026）或 WeGame/掌盟 UID"
           autocomplete="off"
         />
         <button id="btnPublicQuery" type="submit" class="neo-btn neo-btn-primary query-submit">
-          ⚡ 免费查 2026 海斗报告
+          ⚡ 生成我的 2026 报告
         </button>
       </form>
 
@@ -64,16 +64,16 @@
 
     <!-- Main Studio Layout -->
     <main class="studio">
-      <!-- Left: 15-Page Outline Nav -->
+      <!-- Left: Page Outline Nav -->
       <aside class="sidebar-left">
         <div class="panel-header">
-          <span class="panel-title">15 页报告目录</span>
+          <span class="panel-title">报告目录</span>
           <span id="pageCounterText" class="panel-pill">01 / 15</span>
         </div>
         <nav id="pageNavList" class="page-nav-list"></nav>
       </aside>
 
-      <!-- Center: Interactive 3:4 XHS Card Stage -->
+      <!-- Center: Interactive 3:4 Card Stage -->
       <section class="stage-column">
         <div id="storyBar" class="story-bar"></div>
 
@@ -87,8 +87,8 @@
 
         <div class="stage-dock">
           <button id="btnToggleTone" class="dock-btn active-roast">🔥 毒舌锐评：开</button>
-          <button id="btnToggleMask" class="dock-btn active-mask">🙈 昵称打码：开</button>
-          <button id="btnOpenGrid" class="dock-btn">⊞ 15页总览</button>
+          <button id="btnToggleMask" class="dock-btn">👀 昵称打码：关</button>
+          <button id="btnOpenGrid" class="dock-btn">⊞ 总览</button>
           <span class="dock-hint">支持 ← → 键或左右滑动翻页</span>
         </div>
       </section>
@@ -97,22 +97,22 @@
       <aside class="sidebar-right">
         <div class="neo-panel">
           <div class="panel-header">
-            <span class="panel-title">分享 & 导出素材</span>
-            <span class="panel-pill green">3× 高清</span>
+            <span class="panel-title">分享 & 保存</span>
+            <span class="panel-pill green">高清</span>
           </div>
 
           <div class="export-stack">
             <button id="btnCopyShareLink" class="neo-btn neo-btn-mint full">
-              🔗 复制专属分享链接（发好友直看）
+              🔗 复制专属分享链接
             </button>
             <button id="btnExportCurrent" class="neo-btn neo-btn-yellow full">
-              📸 导出当前页卡片 (1350×1800)
+              📸 保存当前页图片
             </button>
             <button id="btnExportZip" class="neo-btn neo-btn-pink full">
-              📦 一键打包全套 15 张 (ZIP)
+              📦 打包导出全部图片 (ZIP)
             </button>
             <button id="btnExportLong" class="neo-btn neo-btn-ink full">
-              📜 拼接导出 2026 超长总结图
+              📜 导出完整长图
             </button>
           </div>
           <div id="exportProgress" class="export-progress hidden">
@@ -123,65 +123,71 @@
 
         <div class="neo-panel">
           <div class="panel-header">
-            <span class="panel-title">个性化定制</span>
+            <span class="panel-title">个性化设置</span>
           </div>
 
           <label class="field-label">
-            <span>召唤师显示 ID（支持实时修改）</span>
-            <input id="inputDisplayId" class="neo-input" type="text" placeholder="例如：猫猫头#47921" />
+            <span>召唤师显示 ID</span>
+            <input id="inputDisplayId" class="neo-input" type="text" placeholder="例如：原应叹息#2026" />
           </label>
 
           <label class="field-label">
-            <span>卡片底部引导语 / 水印</span>
-            <input id="inputFooterTag" class="neo-input" type="text" value="HEXWRAP 2026 · 免费开源版" />
+            <span>卡片底部签名</span>
+            <input id="inputFooterTag" class="neo-input" type="text" value="叹息之桥 · 2026 海斗报告" />
           </label>
 
           <div class="data-summary-box" id="dataSummaryBox">
-            <div class="summary-row"><span>数据来源</span><strong id="metaSource">演示数据</strong></div>
+            <div class="summary-row"><span>数据来源</span><strong id="metaSource">示例数据</strong></div>
             <div class="summary-row"><span>统计对局</span><strong id="metaMatches">342 局</strong></div>
             <div class="summary-row"><span>统计年份</span><strong id="metaYear">2026 全年</strong></div>
           </div>
         </div>
       </aside>
     </main>
+
+    <!-- Squad Honor Roll Footer -->
+    <footer class="squad-footer">
+      <span class="squad-footer-badge">✦ 叹息之桥 2026 荣誉车队</span>
+      <span class="squad-footer-names">原应叹息 · 我好累好累啊 · Matrix · zhying · 晚安 · Gloria · 起风了 · 线高小王子3号</span>
+    </footer>
   </div>
 
-  <!-- Admin Cloud Credentials Modal (站长配置一次，所有人输 UID 免登录直接查!) -->
+  <!-- Admin Cloud Credentials Modal -->
   <div id="adminModal" class="modal-backdrop hidden">
     <div class="modal-box neo-panel">
       <div class="modal-head">
         <div>
           <h2>⚙️ 站长云端查战绩凭据配置</h2>
-          <p class="modal-sub">站长在后端配一次，把网页链接发给任何人，对方只需输入 UID / 昵称#编号 就能免费直接查！</p>
+          <p class="modal-sub">后端配置一次后，所有访客输入召唤师 ID 或 UID 即可直接查询</p>
         </div>
         <button id="btnCloseAdmin" class="close-btn">✕</button>
       </div>
 
       <div class="info-callout">
-        <strong>为什么需要站长配一次？</strong> 腾讯国服（SGP / WeGame）与 Riot 外服均不开放匿名查战绩接口，小红书 1 元工具就是站长在后台配了自己的凭据。下面三条通道<strong>任选其一</strong>填好即可武装全站：
+        <strong>上游凭据说明：</strong> 腾讯国服（SGP / WeGame）与 Riot 外服接口需要登录态或 API Key。下方三条通道<strong>任选其一</strong>配置即可启用对应区服查询：
       </div>
 
       <div id="adminProviderBadges" class="provider-badges"></div>
 
       <div class="admin-quick-box">
         <div>
-          <strong>🚀 最省事方案（国服含完整海克斯符文）：</strong>
-          <p style="font-size:12px;color:#43406B;margin-top:2px;">在本机开着英雄联盟客户端大厅，点一下右侧按钮直接提取 SGP Token 武装全站！</p>
+          <strong>🚀 国服快捷方式（含海克斯符文）：</strong>
+          <p style="font-size:12px;color:#43406B;margin-top:2px;">在本机运行英雄联盟客户端大厅时，点击右侧按钮直接提取 SGP Token。</p>
         </div>
-        <button id="btnSyncLocalSgp" class="neo-btn neo-btn-yellow">⚡ 一键从本机 LOL 武装国服</button>
+        <button id="btnSyncLocalSgp" class="neo-btn neo-btn-yellow">⚡ 从本机 LOL 提取 SGP</button>
       </div>
 
       <div class="form-grid" style="margin-top:12px;">
         <label class="field-label full-span">
           <span>通道 1 · 国服腾讯 SGP Token（查任意国服 昵称#编号，含全部海克斯符文）</span>
-          <input id="adminSgpInput" class="neo-input" type="password" placeholder="粘贴 JWT Token，或点上方一键从本机客户端提取" />
+          <input id="adminSgpInput" class="neo-input" type="password" placeholder="粘贴 JWT Token，或点击上方从本机提取" />
         </label>
         <label class="field-label full-span">
-          <span>通道 2 · 国服 WeGame Cookie（登录 wegame.com.cn 后 F12 复制 Cookie，支持按 UID/昵称查全区）</span>
+          <span>通道 2 · 国服 WeGame Cookie（登录 wegame.com.cn 后 F12 复制请求头 Cookie）</span>
           <input id="adminWeGameInput" class="neo-input" type="password" placeholder="粘贴 WeGame 网页端完整 Cookie" />
         </label>
         <label class="field-label full-span">
-          <span>通道 3 · 外服 Riot API Key（developer.riotgames.com 免费获取，支持韩/日/台/美/欧）</span>
+          <span>通道 3 · 外服 Riot API Key（developer.riotgames.com 申请，支持韩/日/台/美/欧）</span>
           <input id="adminRiotInput" class="neo-input" type="password" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
         </label>
         <label id="adminSecretWrap" class="field-label full-span hidden">
@@ -190,13 +196,8 @@
         </label>
       </div>
 
-      <button id="btnSaveAdmin" class="neo-btn neo-btn-primary full">💾 保存并立即启用公网直查</button>
+      <button id="btnSaveAdmin" class="neo-btn neo-btn-primary full">💾 保存并启用查询</button>
       <div id="adminMsg" class="fetch-status hidden"><p id="adminMsgText"></p></div>
-
-      <div class="cli-tip" style="margin-top:12px;">
-        <span>10 秒生成公网 HTTPS 链接直接发给朋友/小红书：</span>
-        <code>cloudflared tunnel --url http://127.0.0.1:3456</code>
-      </div>
     </div>
   </div>
 
@@ -274,13 +275,13 @@
     </div>
   </div>
 
-  <!-- 15-Page Grid Overview Modal -->
+  <!-- Grid Overview Modal -->
   <div id="gridModal" class="modal-backdrop hidden">
     <div class="modal-box modal-wide neo-panel">
       <div class="modal-head">
         <div>
-          <h2>15 页报告全景一览</h2>
-          <p class="modal-sub">点击任意一页快速跳转，随时单独导出或一键打包 15 张发小红书</p>
+          <h2>报告全景一览</h2>
+          <p class="modal-sub">点击任意一页快速跳转，支持单页保存或打包导出</p>
         </div>
         <button id="btnCloseGrid" class="close-btn">✕</button>
       </div>

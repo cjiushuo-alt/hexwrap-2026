@@ -171,7 +171,7 @@ export const PAGE_DEFS = [
 function renderP01(r, opts) {
   const d = r.p01_cover;
   const idText = getDisplayId(r, opts);
-  const footer = (opts.footerTag || 'HEXWRAP 2026 · 免费开源版').trim();
+  const footer = (opts.footerTag || '叹息之桥 · 2026 海斗报告').trim();
   return `
     <div class="c-pad">
       <div class="c-top-row">
@@ -964,59 +964,59 @@ function renderP14(r, opts) {
 function renderP15(r, opts) {
   const d = r.p15_certificate;
   const idText = getDisplayId(r, opts);
-  const footer = (opts.footerTag || 'HEXWRAP 2026 · 免费生成你的海斗报告').trim();
+  const footer = (opts.footerTag || '叹息之桥 · 2026 海斗报告').trim();
   return `
     <div class="c-pad">
-      <div class="c-top-row">
+      <div class="c-top-row" style="margin-bottom:9px;">
         <span class="c-pill">DIPLOMA · 2026 海斗结业证书</span>
         <span class="c-page-tag">15 / 15</span>
       </div>
 
-      <div class="cert-frame">
-        <div class="cert-inner">
-          <div style="text-align:center;margin-bottom:10px;">
-            <div style="font-size:11px;font-weight:900;letter-spacing:0.14em;color:#6B7280;">HOWLING ABYSS ACADEMY</div>
-            <div style="font-size:23px;font-weight:900;margin-top:2px;">2026 海克斯大乱斗结业证书</div>
+      <div class="cert-frame" style="padding:13px;">
+        <div class="cert-inner" style="padding:12px;">
+          <div style="text-align:center;margin-bottom:7px;">
+            <div style="font-size:10.5px;font-weight:900;letter-spacing:0.14em;color:#6B7280;">SIGH ABYSS ACADEMY · 叹息之桥</div>
+            <div style="font-size:21px;font-weight:900;margin-top:2px;">2026 海克斯大乱斗结业证书</div>
           </div>
 
-          <div style="text-align:center;margin-bottom:10px;">
-            <span style="font-size:12px;font-weight:800;color:#43406B;">兹授予召唤师</span>
-            <div style="font-size:22px;font-weight:900;margin:4px 0;color:#1C1A3A;text-decoration:underline;text-decoration-color:#FF6B9D;text-decoration-thickness:4px;">
+          <div style="text-align:center;margin-bottom:8px;">
+            <span style="font-size:11.5px;font-weight:800;color:#43406B;">兹授予召唤师</span>
+            <div style="font-size:21px;font-weight:900;margin:3px 0;color:#1C1A3A;text-decoration:underline;text-decoration-color:#FF6B9D;text-decoration-thickness:4px;">
               ${esc(idText)}
             </div>
-            <span class="c-pill-pink" style="padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:900;display:inline-block;margin-top:3px;">
+            <span class="c-pill-pink" style="padding:3px 11px;border-radius:999px;font-size:12px;font-weight:900;display:inline-block;margin-top:2px;">
               年度荣誉：${esc(d.title)}
             </span>
           </div>
 
-          <div class="kpi-grid-2" style="gap:7px;margin-bottom:10px;">
-            <div style="background:#FEF9C3;border:2px solid #1C1A3A;border-radius:10px;padding:7px 9px;">
+          <div class="kpi-grid-2" style="gap:6px;margin-bottom:8px;">
+            <div style="background:#FEF9C3;border:2px solid #1C1A3A;border-radius:10px;padding:6px 9px;">
               <div style="font-size:10px;font-weight:800;color:#43406B;">全年场次 / 胜率</div>
-              <div style="font-size:15px;font-weight:900;">${d.totalGames}局 · ${d.winRate}%</div>
+              <div style="font-size:14.5px;font-weight:900;">${d.totalGames}局 · ${d.winRate}%</div>
             </div>
-            <div style="background:#E0E7FF;border:2px solid #1C1A3A;border-radius:10px;padding:7px 9px;">
+            <div style="background:#E0E7FF;border:2px solid #1C1A3A;border-radius:10px;padding:6px 9px;">
               <div style="font-size:10px;font-weight:800;color:#43406B;">综合评级 / KDA</div>
-              <div style="font-size:15px;font-weight:900;">${esc(d.grade)} · ${d.avgKDA}</div>
+              <div style="font-size:14.5px;font-weight:900;">${esc(d.grade)} · ${d.avgKDA}</div>
             </div>
-            <div style="background:#DCFCE7;border:2px solid #1C1A3A;border-radius:10px;padding:7px 9px;">
+            <div style="background:#DCFCE7;border:2px solid #1C1A3A;border-radius:10px;padding:6px 9px;">
               <div style="font-size:10px;font-weight:800;color:#43406B;">本命英雄</div>
-              <div style="font-size:15px;font-weight:900;">${esc(d.signatureNick)}</div>
+              <div style="font-size:14.5px;font-weight:900;">${esc(d.signatureNick)}</div>
             </div>
-            <div style="background:#FFE4E6;border:2px solid #1C1A3A;border-radius:10px;padding:7px 9px;">
+            <div style="background:#FFE4E6;border:2px solid #1C1A3A;border-radius:10px;padding:6px 9px;">
               <div style="font-size:10px;font-weight:800;color:#43406B;">海斗 MBTI</div>
-              <div style="font-size:15px;font-weight:900;">${esc(d.mbti)}</div>
+              <div style="font-size:14.5px;font-weight:900;">${esc(d.mbti)}</div>
             </div>
           </div>
 
-          <div style="background:#1C1A3A;color:#FFFDF4;border-radius:12px;padding:10px 11px;margin-top:auto;">
-            <div style="font-size:10.5px;font-weight:900;color:#FDE047;margin-bottom:3px;">🧧 2027 海克斯上上签</div>
-            <div style="font-size:12px;font-weight:800;line-height:1.45;padding-right:54px;">
+          <div style="background:#1C1A3A;color:#FFFDF4;border-radius:12px;padding:9px 11px;margin-top:auto;">
+            <div style="font-size:10px;font-weight:900;color:#FDE047;margin-bottom:2px;">🧧 2027 海克斯上上签</div>
+            <div style="font-size:11.5px;font-weight:800;line-height:1.4;padding-right:56px;">
               ${esc(d.fortune2027)}
             </div>
           </div>
 
-          <div style="font-size:9.5px;font-weight:800;color:#6B7280;margin-top:8px;">
-            证书编号：${esc(d.serialNo)}
+          <div class="cert-squad-roll">
+            ✦ 叹息之桥车队：原应叹息 · 我好累好累啊 · Matrix · zhying · 晚安 · Gloria · 起风了 · 线高小王子3号
           </div>
         </div>
 
@@ -1029,7 +1029,7 @@ function renderP15(r, opts) {
 
       <div class="c-footer">
         <span>${esc(footer)}</span>
-        <span>免费开源 · 拒绝智商税</span>
+        <span>叹息之桥 · 2026</span>
       </div>
     </div>
   `;
